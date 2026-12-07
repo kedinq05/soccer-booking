@@ -18,6 +18,22 @@ from app import admin_auth, app, booking, park, request_db, tables
 _CODE = re.compile(r"^[0-9]{6}$")
 
 
+@app.after_request
+def forbid_admin_page_caching(response):
+    """
+    Tell the browser to keep no copy of any Admin page.
+
+    Without this, pressing Back after signing out re-shows the last Admin page
+    from the browser's own cache, Guest phone numbers and all, even though the
+    session has ended. The headers cover every Admin response, sign-in included.
+    """
+    if request.path == "/admin" or request.path.startswith("/admin/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
     """The shared credential's only way in. No Guest controls appear here."""

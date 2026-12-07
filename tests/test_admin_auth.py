@@ -9,7 +9,7 @@ import datetime
 import pytest
 from werkzeug.security import generate_password_hash
 
-from app import admin_auth, app, config, db
+from app import admin_auth, app, config, db, park
 
 PASSWORD = "shared-park-password"
 
@@ -118,6 +118,34 @@ def test_logout_revokes_access_immediately(client, conn):
     denied = client.get("/admin")
     assert denied.status_code == 302
     assert denied.headers["Location"].startswith("/admin/login")
+
+
+def test_every_admin_page_tells_the_browser_to_keep_no_copy(client, conn):
+    """Back after signing out must not re-show Guest details from the cache."""
+    sign_in(client)
+    tomorrow = park.default_date().isoformat()
+
+    pages = [
+        client.get("/admin"),
+        client.get("/admin/bookings"),
+        client.get(f"/admin/bookings?date={tomorrow}"),
+        client.get("/admin/bookings?q=5550102201"),
+        client.post("/admin/logout"),
+        client.get("/admin/login"),
+        client.post("/admin/login", data={"password": "not-the-password"}),
+    ]
+
+    for response in pages:
+        assert response.headers["Cache-Control"] == "no-store", response.request.path
+        assert response.headers["Pragma"] == "no-cache", response.request.path
+        assert response.headers["Expires"] == "0", response.request.path
+
+
+def test_a_guest_page_keeps_no_such_headers(client, conn):
+    """The headers are the Admin's alone; Guest pages are unaffected."""
+    response = client.get("/")
+    assert response.headers.get("Pragma") is None
+    assert response.headers.get("Expires") is None
 
 
 def test_session_expires_after_the_idle_period(client, conn, monkeypatch):
