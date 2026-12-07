@@ -95,7 +95,7 @@ A single shared Admin login — held by the park supervisor, password issued to 
 **Pricing**
 
 54. As an Admin, I want the Price of a Slot to be fixed by the park's rate table, so that I never have to quote from memory.
-55. As a Guest, I want hot summer midweek mid-morning Slots to be cheaper, so that I am rewarded for taking the time nobody wants.
+55. As a Guest, I want summer midday Slots (12:00 and 14:00, every day) to be cheaper, so that I am rewarded for taking the time nobody wants.
 56. As a Guest, I want winter midday Slots to cost the most, so that the Price reflects how many people want the warmest hours.
 57. As a Guest, I want the same Price on every Field, so that choosing a pitch is never a pricing decision.
 58. As an Admin, I want rate changes to apply only to future Bookings, so that a Guest quoted yesterday is not charged tomorrow's price.
@@ -128,7 +128,7 @@ Price is park-wide and depends only on a Rate band. A Slot's band is computed by
 | Shoulder | Mar, Apr, Oct | low | mid | mid | mid | mid | high | high |
 | Winter | Nov–Feb | low | mid | high | high | mid | high | high |
 
-The band name for the cheapest summer tier is `discount` rather than `hot`, because the name describes the Price rather than the weather. Rates live in a park-wide table of four rows, one per band, and each Booking stores the Price it was quoted.
+The band name for the cheapest summer tier is `discount` rather than `hot`, because the name describes the Price rather than the weather. Rates live in a park-wide table of four rows, one per band, and each Booking stores the Price it was quoted. Prices per two-hour Slot: discount $40, low $60, mid $80, high $100.
 
 ### Identity
 
@@ -167,7 +167,7 @@ Plain SQL through `pymysql` with a thin helper module per table — no ORM and n
 Five tables:
 
 - `fields` — name, surface, active flag. Four rows.
-- `rates` — one row per Rate band (`low`, `mid`, `high`, `discount`) with a Price per Slot.
+- `rates` — one row per Rate band (`low`, `mid`, `high`, `discount`) with a Price per Slot: discount $40, low $60, mid $80, high $100.
 - `bookings` — Field, date, Slot start hour, Guest name, phone, optional email and notes, quoted Price, Confirmation code, access_token (CHAR(32), unique, random hex), status, cancellation reason and timestamp, created timestamp, plus the generated column that makes the unique key partial. `field_id` has a table-level FOREIGN KEY (field_id) REFERENCES fields(id) ON DELETE RESTRICT.
 - `blocks` — Field, date, Slot start hour, note, created timestamp, unique on the triple.  `field_id` has a table-level FOREIGN KEY (field_id) REFERENCES fields(id) ON DELETE RESTRICT.
 - No sessions table and no users table. 
