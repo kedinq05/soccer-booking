@@ -1,0 +1,95 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Book a Slot — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <p class="mb-3"><a href="/?date={{ booking_date.isoformat() }}">&larr; Back to the schedule</a></p>
+
+    <h2 class="section-heading mb-2">
+        <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+        <span class="section-heading-lower">Book a Slot</span>
+    </h2>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Date</dt>
+                <dd class="col-sm-9">{{ booking_date.strftime('%A %d %B %Y') }}</dd>
+
+                <dt class="col-sm-3">Field</dt>
+                <dd class="col-sm-9">{% if field %}{{ field.name }} ({{ field.surface }}){% else %}—{% endif %}</dd>
+
+                <dt class="col-sm-3">Slot</dt>
+                <dd class="col-sm-9">{% if slot_label %}{{ slot_label }}{% else %}—{% endif %}</dd>
+
+                <dt class="col-sm-3">Total</dt>
+                <dd class="col-sm-9">
+                    {% if price is not none %}
+                    <strong>${{ price }}</strong>
+                    <span class="text-muted">— paid at the Field</span>
+                    {% else %}—{% endif %}
+                </dd>
+            </dl>
+        </div>
+    </div>
+
+    {% if errors %}
+    <div class="alert alert-danger" role="alert">
+        <p class="mb-2">Please fix the highlighted items and submit again.</p>
+        {% if errors.booking_date %}<p class="mb-1">{{ errors.booking_date }}</p>{% endif %}
+        {% if errors.field_id %}<p class="mb-1">{{ errors.field_id }}</p>{% endif %}
+        {% if errors.slot_start_hour %}<p class="mb-0">{{ errors.slot_start_hour }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    <form method="post" action="/book" novalidate>
+        <input type="hidden" name="booking_date" value="{{ booking_date.isoformat() }}">
+        <input type="hidden" name="field_id" value="{{ field.id if field else '' }}">
+        <input type="hidden" name="slot_start_hour" value="{{ start_hour if start_hour is not none else '' }}">
+
+        <div class="mb-3">
+            <label for="guest_name" class="form-label">Your name</label>
+            <input class="form-control{% if errors.guest_name %} is-invalid{% endif %}"
+                   id="guest_name" name="guest_name" maxlength="{{ limits.name }}"
+                   value="{{ form.get('guest_name', '') }}" required>
+            {% if errors.guest_name %}<div class="invalid-feedback">{{ errors.guest_name }}</div>{% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label for="guest_phone" class="form-label">Phone</label>
+            <input class="form-control{% if errors.guest_phone %} is-invalid{% endif %}"
+                   id="guest_phone" name="guest_phone" type="tel"
+                   maxlength="{{ limits.phone }}" value="{{ form.get('guest_phone', '') }}"
+                   required>
+            <div class="form-text">The park rings this number if anything changes.</div>
+            {% if errors.guest_phone %}<div class="invalid-feedback">{{ errors.guest_phone }}</div>{% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label for="guest_email" class="form-label">Email <span class="text-muted">(optional)</span></label>
+            <input class="form-control{% if errors.guest_email %} is-invalid{% endif %}"
+                   id="guest_email" name="guest_email" type="email"
+                   maxlength="{{ limits.email }}" value="{{ form.get('guest_email', '') }}">
+            {% if errors.guest_email %}<div class="invalid-feedback">{{ errors.guest_email }}</div>{% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label for="guest_notes" class="form-label">Notes <span class="text-muted">(optional)</span></label>
+            <textarea class="form-control{% if errors.guest_notes %} is-invalid{% endif %}"
+                      id="guest_notes" name="guest_notes" rows="3"
+                      maxlength="{{ limits.notes }}">{{ form.get('guest_notes', '') }}</textarea>
+            <div class="form-text">A team name, or anything the park should know.</div>
+            {% if errors.guest_notes %}<div class="invalid-feedback">{{ errors.guest_notes }}</div>{% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg">
+            {% if price is not none %}Book this Slot for ${{ price }}{% else %}Book this Slot{% endif %}
+        </button>
+        <p class="form-text mt-2">
+            No account needed. Nothing is emailed; your Confirmation code appears
+            on the next page.
+        </p>
+    </form>
+</div>
+{% endblock content %}

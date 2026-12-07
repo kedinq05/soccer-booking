@@ -1,0 +1,62 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Booking confirmed — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <h2 class="section-heading mb-2">
+        <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+        <span class="section-heading-lower">Booking confirmed</span>
+    </h2>
+
+    <div class="alert alert-success" role="alert">
+        Your Confirmation code is
+        <strong class="fs-4 font-monospace">{{ booking.confirmation_code }}</strong>.
+        Write it down or photograph this page.
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Date</dt>
+                <dd class="col-sm-9">{{ booking_date.strftime('%A %d %B %Y') }}</dd>
+
+                <dt class="col-sm-3">Field</dt>
+                <dd class="col-sm-9">{{ booking.field_name }} ({{ booking.field_surface }})</dd>
+
+                <dt class="col-sm-3">Slot</dt>
+                <dd class="col-sm-9">{{ slot_label }}</dd>
+
+                <dt class="col-sm-3">Price</dt>
+                <dd class="col-sm-9">
+                    <strong>${{ booking.price }}</strong>
+                    <span class="text-muted">— paid at the Field</span>
+                </dd>
+
+                <dt class="col-sm-3">Name</dt>
+                <dd class="col-sm-9">{{ booking.guest_name }}</dd>
+
+                {% if booking.status != 'confirmed' %}
+                <dt class="col-sm-3">Status</dt>
+                <dd class="col-sm-9">Cancelled{% if booking.cancellation_reason %} — {{ booking.cancellation_reason }}{% endif %}</dd>
+                {% endif %}
+            </dl>
+        </div>
+    </div>
+
+    <div class="alert alert-secondary" role="alert">
+        <p class="mb-2">
+            <strong>No email is sent.</strong> Bookmark or save this link if you
+            want to return and print this confirmation later.
+        </p>
+        <p class="mb-0">
+            To change or cancel, ring the park — cancellations are taken by
+            phone only. The Price is paid at the Field; no payment is taken
+            online.
+        </p>
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print this page</button>
+    <a class="btn btn-link" href="/?date={{ booking_date.isoformat() }}">Back to the schedule</a>
+</div>
+{% endblock content %}

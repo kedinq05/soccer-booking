@@ -62,7 +62,9 @@
                     {% for cell in slot.cells %}
                     <td>
                         {% if cell.status == status.AVAILABLE %}
-                        <span class="badge bg-success">${{ cell.price }}</span>
+                        <a class="badge bg-success text-decoration-none"
+                           href="/book?date={{ selected_date.isoformat() }}&amp;field={{ cell.field_id }}&amp;slot={{ slot.start_hour }}"
+                           title="Book {{ slot.label }} for ${{ cell.price }}">${{ cell.price }} — Book</a>
                         {% elif cell.status == status.TAKEN %}
                         <span class="badge bg-secondary">Taken</span>
                         {% elif cell.status == status.BLOCKED %}
