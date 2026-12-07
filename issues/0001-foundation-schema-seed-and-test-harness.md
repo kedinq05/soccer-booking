@@ -31,6 +31,9 @@ Note for the implementer: the PRD's Schema shape heading says five tables but li
 - [ ] Configuration is read from the environment with documented defaults in an example env file; the default Admin password is documented as one to change.
 - [ ] `pytest` is added to the dependency list and runs green against `soccer_booking_test`, which is a different schema from `soccer_booking`.
 - [ ] A schema test asserts that all four tables exist, that a second confirmed Booking for the same Slot is rejected, and that a cancelled and a confirmed Booking can share one Slot.
+- [ ] The test database is created by running `db/schema.sql` with the database name replaced by `soccer_booking_test`, so the tests never drop or change `soccer_booking`.
+- [ ] A MySQL init script grants the app's database user (`park`) full access to `soccer_booking_test` as well as `soccer_booking`, so the tests can create and reset it without "access denied".
+- [ ] `fields` has a required name, a surface and an active flag.
 
 ## User stories covered
 
