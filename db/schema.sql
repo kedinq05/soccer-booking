@@ -65,6 +65,15 @@ CREATE TABLE bookings (
         FOREIGN KEY (field_id) REFERENCES fields (id) ON DELETE RESTRICT
 ) ENGINE = InnoDB;
 
+-- One row per rejected Admin sign-in, so a run of guesses is visible to the
+-- next Admin who signs in. Nothing here records the password that was tried.
+CREATE TABLE admin_login_attempts (
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    attempted_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY ix_admin_login_attempts_time (attempted_at)
+) ENGINE = InnoDB;
+
 -- An Admin's decision that one Slot on one date on one Field is unavailable.
 CREATE TABLE blocks (
     id               INT UNSIGNED NOT NULL AUTO_INCREMENT,

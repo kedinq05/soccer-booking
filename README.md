@@ -70,8 +70,9 @@ If either is missing the app stops at startup with a message naming the
 missing setting, rather than running with a password or secret that is in the
 repository.
 
-`db/schema.sql` drops and recreates the schema and its four tables (`fields`,
-`rates`, `bookings`, `blocks`); `db/seed.sql` fills it with the four Fields, the
+`db/schema.sql` drops and recreates the schema and its tables (`fields`,
+`rates`, `bookings`, `blocks`, and `admin_login_attempts` for rejected Admin
+sign-ins); `db/seed.sql` fills it with the four Fields, the
 four rates and demonstration Bookings and Blocks dated relative to the load
 date. `db/grants.sql` gives the app user `park` access to both the development
 and test schemas.
@@ -85,6 +86,24 @@ existing environment variables win over the file. Database settings have
 defaults in code, but `ADMIN_PASSWORD_HASH` and `SESSION_SECRET` do not: the app
 refuses to start without them. `.env.example` documents every value and `.env`
 is git-ignored.
+
+## Admin sign in
+
+There is no Admin account page: one shared password protects the Admin routes.
+`/admin/login` is a bare password form with no Guest navigation, and every other
+`/admin` route redirects there until the session carries the Admin key.
+
+- `ADMIN_PASSWORD_HASH` — the shared credential, hashed with werkzeug. The
+  plaintext password is never in the database or the source.
+- `ADMIN_SESSION_IDLE_MINUTES` — how long an Admin session survives without a
+  request (default 30). A request after that period redirects to login.
+- Signing out (`POST /admin/logout`) clears access immediately.
+- Rejected sign-ins are written to `admin_login_attempts` with a timestamp and
+  listed on the Admin landing page for the last 24 hours.
+
+A Guest cookie, or any session without the Admin key, gains nothing: Admin
+access depends only on that key plus a fresh timestamp, both inside the signed
+session.
 
 <br />
 

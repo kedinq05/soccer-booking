@@ -1,0 +1,36 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}Admin — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <div class="bg-faded rounded p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+            <h2 class="section-heading mb-2">
+                <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+                <span class="section-heading-lower">Admin</span>
+            </h2>
+            <form method="post" action="/admin/logout">
+                <button type="submit" class="btn btn-secondary">Sign out</button>
+            </form>
+        </div>
+
+        <p class="mb-4">
+            Signed in with the park's shared credential. This session ends after
+            {{ idle_minutes }} minutes without a request.
+        </p>
+
+        <h3 class="h5 mb-2">Rejected sign-ins</h3>
+        {% if attempts %}
+        <p class="mb-2">{{ attempts | length }} rejected {{ 'attempt' if attempts | length == 1 else 'attempts' }} in the last 24 hours.</p>
+        <ul class="mb-0">
+            {% for attempted_at in attempts %}
+            <li>{{ attempted_at.strftime('%d %b %Y %H:%M') }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mb-0">No rejected sign-ins in the last 24 hours.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

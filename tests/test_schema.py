@@ -69,8 +69,10 @@ def table_names(connection):
     return {row["name"] for row in rows}
 
 
-def test_all_four_tables_exist(connection):
-    assert table_names(connection) == {"fields", "rates", "bookings", "blocks"}
+def test_every_table_exists(connection):
+    assert table_names(connection) == {
+        "fields", "rates", "bookings", "blocks", "admin_login_attempts"
+    }
 
 
 def test_test_schema_is_not_the_development_schema(connection):

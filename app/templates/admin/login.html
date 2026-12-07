@@ -1,0 +1,33 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}Admin sign in — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="bg-faded rounded p-4">
+                <h2 class="section-heading mb-3">
+                    <span class="section-heading-upper">{{ park_name }}</span>
+                    <span class="section-heading-lower">Admin sign in</span>
+                </h2>
+
+                {% if message %}
+                <div class="alert alert-danger" role="alert">{{ message }}</div>
+                {% endif %}
+
+                <form method="post" action="/admin/login">
+                    <input type="hidden" name="next" value="{{ next }}">
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Park password</label>
+                        <input class="form-control" id="password" name="password"
+                               type="password" autocomplete="current-password" required
+                               {% if message %}autofocus{% endif %}>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Sign in</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

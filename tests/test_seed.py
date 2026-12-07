@@ -38,7 +38,9 @@ def test_schema_can_be_applied_twice(connection, test_schema_name):
         "SELECT table_name AS name FROM information_schema.tables "
         "WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'",
     )
-    assert {row["name"] for row in rows} == {"fields", "rates", "bookings", "blocks"}
+    assert {row["name"] for row in rows} == {
+        "fields", "rates", "bookings", "blocks", "admin_login_attempts"
+    }
 
 
 def test_seed_inserts_four_fields(seeded):
