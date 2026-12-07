@@ -74,7 +74,7 @@ A single shared Admin login — held by the park supervisor, password issued to 
 39. As an Admin, I want my login to be separate from the Guest booking flow, so that an admin session in a shared browser does not turn a Guest into an Admin.
 40. As an Admin, I want to log out, so that the next person at the desk is not acting as me.
 41. As an Admin, I want to browse any date in the window, so that I can answer "is the 14th free?" in one second.
-42. As an Admin, I want to see all Bookings for a date with Guest name, phone, Price and Confirmation code, so that I can match a caller to a Booking.
+42. As an Admin, I want to see all Bookings for a date with Field name, Guest name, phone, Price and Confirmation code, so that I can match a caller to a Booking.
 43. As an Admin, I want to search Bookings by Confirmation code, so that I can find one while the Guest is still on the phone.
 44. As an Admin, I want to search Bookings by phone number, so that I can find a Guest who has lost their code.
 45. As an Admin, I want to see cancelled Bookings for a date, so that I can explain what happened to a Slot.
@@ -152,7 +152,7 @@ A Block shares the same three-part key (Field, date, Slot start hour) and carrie
 
 ### Availability
 
-The grid for a date is assembled from three sources — the seven Slots × all active Fields, the confirmed Bookings for that date, and the Blocks for that date — and each cell resolves to one of: available (with Price), taken, blocked, or past. Past Slots are hidden or marked unselectable rather than offered.
+The grid for a date is assembled from three sources — the seven Slots × all active Fields, the confirmed Bookings for that date, and the Blocks for that date — and each cell resolves to one of: available (with Price), taken, blocked, or past. Past Slots are hidden or marked unselectable rather than offered. The Admin Booking list fetches the Field name with an explicit SQL INNER JOIN between bookings and fields, not separate queries.
 
 ### Date window
 
