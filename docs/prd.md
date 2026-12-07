@@ -168,9 +168,11 @@ Five tables:
 
 - `fields` — name, surface, active flag. Four rows.
 - `rates` — one row per Rate band (`low`, `mid`, `high`, `discount`) with a Price per Slot.
-- `bookings` — Field, date, Slot start hour, Guest name, phone, optional email and notes, quoted Price, Confirmation code, status, cancellation reason and timestamp, created timestamp, plus the generated column that makes the unique key partial.
-- `blocks` — Field, date, Slot start hour, note, created timestamp, unique on the triple.
-- No sessions table and no users table.
+- `bookings` — Field, date, Slot start hour, Guest name, phone, optional email and notes, quoted Price, Confirmation code, status, cancellation reason and timestamp, created timestamp, plus the generated column that makes the unique key partial. `field_id` has a table-level FOREIGN KEY (field_id) REFERENCES fields(id) ON DELETE RESTRICT.
+- `blocks` — Field, date, Slot start hour, note, created timestamp, unique on the triple.  `field_id` has a table-level FOREIGN KEY (field_id) REFERENCES fields(id) ON DELETE RESTRICT.
+- No sessions table and no users table. 
+
+Foreign keys are written as separate FOREIGN KEY clauses, not inline on the column, because MySQL 8 ignores inline REFERENCES.
 
 `db/schema.sql` drops and recreates the database and all tables, so a re-run always yields a known state. `db/seed.sql` inserts the four Fields, the four rates, and a handful of demonstration Bookings and Blocks.
 
@@ -207,7 +209,7 @@ Admin: login, logout, the grid, the Booking list with search, cancel, edit Guest
 - Availability: available/taken/blocked/past resolution; a cancelled Booking frees its Slot; a Block hides a Slot; past Slots are not offered.
 - Booking: happy path yields a Booking, a six-digit code, and the band's Price; duplicate Slot is rejected with the taken message; a Blocked Slot is rejected; Field-inactive is rejected; date outside the window is rejected; missing phone is rejected; malformed phone and email are rejected; notes over the length limit are rejected.
 - Price: the recorded Price equals the rate for the computed band, and changing a rate afterwards leaves existing Bookings unchanged.
-- Admin: unauthenticated access to Admin routes redirects to login; wrong password fails; login grants access; logout revokes it; Cancellation sets status and reason and frees the Slot; contact-detail edits persist; - Fields: the field list page loads; a Field can be created; name, surface and active can be edited; a new active Field appears on the public grid; deleting a Field with Bookings or Blocks is rejected with a message. Blocks: a Block's note and Slot start hour can be edited.
+- Admin: unauthenticated access to Admin routes redirects to login; wrong password fails; login grants access; logout revokes it; Cancellation sets status and reason and frees the Slot; contact-detail edits persist;Block and unblock take effect on the grid. - Fields: the field list page loads; a Field can be created; name, surface and active can be edited; a new active Field appears on the public grid; deleting a Field with Bookings or Blocks is rejected with a message. Blocks: a Block's note and Slot start hour can be edited.
 - Schema: `schema.sql` applied to an empty database produces all five tables, and the unique key rejects a second confirmed Booking for the same Slot while permitting a cancelled and a confirmed Booking for it.
 
 **Prior art:** none in the repository — `tests/` is empty and `pytest` is not yet in `requirements.txt`. This PRD establishes the convention.
