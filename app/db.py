@@ -13,6 +13,33 @@ from app import config
 SCHEMA_PATH = f"{config.project_root}/db/schema.sql"
 SEED_PATH = f"{config.project_root}/db/seed.sql"
 
+# Every table the application reads or writes. Docker runs db/schema.sql only
+# when it creates an empty volume, so a schema change needs a rebuild.
+EXPECTED_TABLES = (
+    "fields",
+    "rates",
+    "bookings",
+    "blocks",
+    "admin_login_attempts",
+)
+
+
+class SchemaMismatch(RuntimeError):
+    """The database is reachable but does not have the tables the app needs."""
+
+
+# Docker runs db/schema.sql only when it creates an empty volume.
+REBUILD_COMMAND = "docker compose down -v && docker compose up -d"
+
+
+def schema_mismatch_message(error):
+    """The startup message for a database that predates db/schema.sql."""
+    return (
+        f"the database is missing the table(s) {error}. "
+        "Docker runs db/schema.sql only when it creates an empty volume, so a "
+        "change to db/schema.sql needs a rebuild. Run: " + REBUILD_COMMAND
+    )
+
 
 def connect(url=None, database=True):
     """
@@ -67,3 +94,48 @@ def execute(connection, sql, params=None):
     """Run a statement and return the affected row count."""
     with connection.cursor() as cursor:
         return cursor.execute(sql, params or ())
+
+
+def present_tables(connection):
+    """The base tables that exist in the connection's schema."""
+    rows = fetch_all(
+        connection,
+        "SELECT table_name AS name FROM information_schema.tables "
+        "WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'",
+    )
+    return {row["name"] for row in rows}
+
+
+def missing_tables(connection, expected=None):
+    """Which of `expected` the database does not have, in declaration order."""
+    present = present_tables(connection)
+    return [name for name in (expected or EXPECTED_TABLES) if name not in present]
+
+
+def check_schema(connection, expected=None):
+    """
+    Raise SchemaMismatch unless every table the app needs exists.
+
+    The message names each missing table, because a database that predates
+    db/schema.sql routinely lacks more than one.
+    """
+    missing = missing_tables(connection, expected)
+    if missing:
+        raise SchemaMismatch(", ".join(missing))
+
+
+def verify_startup_schema(url=None, expected=None):
+    """
+    Prove the running database was built from the current db/schema.sql.
+
+    Docker runs db/schema.sql only when it creates an empty volume, so a table
+    added to the file is absent from a database that was created before it.
+    Checking at startup turns that into one clear message instead of a 500 on
+    the first request that touches the new table. An unreachable database is
+    not this check's business; it fails loudly when the first request connects.
+    """
+    connection = connect(url)
+    try:
+        check_schema(connection, expected)
+    finally:
+        connection.close()

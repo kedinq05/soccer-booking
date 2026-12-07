@@ -77,6 +77,19 @@ four rates and demonstration Bookings and Blocks dated relative to the load
 date. `db/grants.sql` gives the app user `park` access to both the development
 and test schemas.
 
+**Any change to `db/schema.sql` needs the database rebuilt.** Docker runs the
+initialisation scripts only when it creates an empty volume, so an already
+running database keeps its old tables. After editing the schema run:
+
+```bash
+$ docker compose down -v && docker compose up -d
+```
+
+The app checks at startup that every table it needs exists and refuses to start
+with a message naming any that are missing and repeating this command. The test
+suite builds `soccer_booking_test` from `db/schema.sql` on every run, so it never
+shows this problem — only the development database does.
+
 The test suite applies `db/schema.sql` with the database name replaced by
 `soccer_booking_test`, then truncates Bookings and Blocks and re-seeds Fields
 and rates before each test. It never touches `soccer_booking`.
