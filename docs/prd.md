@@ -174,7 +174,7 @@ Five tables:
 
 Foreign keys are written as separate FOREIGN KEY clauses, not inline on the column, because MySQL 8 ignores inline REFERENCES.
 
-`db/schema.sql` drops and recreates the database and all tables, so a re-run always yields a known state. `db/seed.sql` inserts the four Fields, the four rates, and a handful of demonstration Bookings and Blocks.
+`db/schema.sql` drops and recreates the database and all tables, so a re-run always yields a known state. `db/seed.sql` inserts the four Fields, the four rates, and a handful of demonstration Bookings and Blocks whose dates are relative to the load date (CURRENT_DATE + INTERVAL n DAY), from yesterday through 14 days ahead, never hardcoded calendar dates.
 
 ### Configuration
 
