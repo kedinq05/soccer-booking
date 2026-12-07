@@ -1,5 +1,11 @@
 # PRD changelog
 
 | PRD section | What I changed | Reason | Commit |
-|---|---|---|---|
-| | | | |
+
+
+| Out of Scope; User Stories (story 2, Admin); Availability; Routes; Testing Decisions | Removed field editing from Out of Scope. Admins can now list, create, edit (name, surface, active) and delete Fields, and edit existing Blocks. Deleting a Field that has Bookings or Blocks is rejected with a message. The grid shows all active Fields instead of exactly four. Added the routes and tests for all of this. | The assignment requires create, read, update and delete for at least three main entities, and the raw PRD gave full CRUD only to Bookings. | [b747f92] |
+| Implementation Decisions: Schema shape | Declared `FOREIGN KEY (field_id) REFERENCES fields(id) ON DELETE RESTRICT` as separate table-level clauses on `bookings` and `blocks`. | The assignment requires declared foreign keys, and the raw PRD never stated them. They're table-level because MySQL 8 ignores inline REFERENCES, and RESTRICT on blocks means deleting a Field with Blocks is rejected instead of silently cascading. | [a189bd2] |
+| User Stories: story 42 | The admin booking list now shows the Field name, fetched with an INNER JOIN between `bookings` and `fields`. | Nothing in the raw PRD guaranteed a SQL join, since the grid could be built from separate queries, and the video demo requires a join shown in the UI. | [9bf2f32] |
+| Schema shape; Routes: confirmation page; Testing Decisions | Added a random 32-character `access_token` to Bookings and moved the confirmation page from the 6-digit code to the token, with a notice to save the link. Added a test that a code or invalid token returns 404. | With the page addressed by a 6-digit code, anyone could guess codes in the URL and see Guests' names and phone numbers. | [269298d] |
+| Rate bands; Schema shape; User Stories: story 55 | Set prices per 2-hour Slot: discount $40, low $60, mid $80, high $100. Changed story 55 to "summer midday, every day." | Without real prices the agent would invent its own numbers, and story 55 contradicted the rate table. | [d5bee47] |
+| Schema shape: seed data | Seeded Bookings and Blocks now use dates relative to the load date (yesterday through 14 days ahead) instead of fixed calendar dates. | So the demo data never goes stale. Hardcoded calendar dates would end up in the past. | [2ce2397] |
