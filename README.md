@@ -46,13 +46,29 @@
 The park's database lives in `db/` and runs on MySQL 8 via Docker Compose.
 
 ```bash
-$ cp .env.example .env          # adjust; defaults match compose.yaml
+$ cp .env.example .env          # then fill in the two required Admin values
 $ docker compose up -d          # MySQL on 127.0.0.1:3307
 $ # A fresh volume already holds the schema and seed data. To rebuild:
 $ docker compose down -v && docker compose up -d
 $
 $ pytest                        # runs against soccer_booking_test
 ```
+
+`cp .env.example .env` alone is not enough to start the app: two values are
+required and have no default in code. Generate them and paste them into `.env`.
+
+```bash
+# ADMIN_PASSWORD_HASH — the shared Admin credential, hashed
+$ python -c "from werkzeug.security import generate_password_hash; \
+             print(generate_password_hash('choose-a-password'))"
+
+# SESSION_SECRET — signs the Admin session cookie
+$ python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+If either is missing the app stops at startup with a message naming the
+missing setting, rather than running with a password or secret that is in the
+repository.
 
 `db/schema.sql` drops and recreates the schema and its four tables (`fields`,
 `rates`, `bookings`, `blocks`); `db/seed.sql` fills it with the four Fields, the
@@ -64,9 +80,11 @@ The test suite applies `db/schema.sql` with the database name replaced by
 `soccer_booking_test`, then truncates Bookings and Blocks and re-seeds Fields
 and rates before each test. It never touches `soccer_booking`.
 
-Configuration is read from the environment; `.env.example` documents every
-value. The default Admin password is `parkadmin` and must be changed before
-staff use the app.
+Configuration is read from the environment, loaded from `.env` at startup;
+existing environment variables win over the file. Database settings have
+defaults in code, but `ADMIN_PASSWORD_HASH` and `SESSION_SECRET` do not: the app
+refuses to start without them. `.env.example` documents every value and `.env`
+is git-ignored.
 
 <br />
 
