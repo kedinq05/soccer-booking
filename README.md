@@ -41,6 +41,35 @@
 
 <br />
 
+## Local database and tests
+
+The park's database lives in `db/` and runs on MySQL 8 via Docker Compose.
+
+```bash
+$ cp .env.example .env          # adjust; defaults match compose.yaml
+$ docker compose up -d          # MySQL on 127.0.0.1:3307
+$ # A fresh volume already holds the schema and seed data. To rebuild:
+$ docker compose down -v && docker compose up -d
+$
+$ pytest                        # runs against soccer_booking_test
+```
+
+`db/schema.sql` drops and recreates the schema and its four tables (`fields`,
+`rates`, `bookings`, `blocks`); `db/seed.sql` fills it with the four Fields, the
+four rates and demonstration Bookings and Blocks dated relative to the load
+date. `db/grants.sql` gives the app user `park` access to both the development
+and test schemas.
+
+The test suite applies `db/schema.sql` with the database name replaced by
+`soccer_booking_test`, then truncates Bookings and Blocks and re-seeds Fields
+and rates before each test. It never touches `soccer_booking`.
+
+Configuration is read from the environment; `.env.example` documents every
+value. The default Admin password is `parkadmin` and must be changed before
+staff use the app.
+
+<br />
+
 ## Build from sources
 
 ```bash
