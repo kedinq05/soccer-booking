@@ -1,37 +1,90 @@
 {% extends "layouts/base.html" %}
 
-{% block title %} My Store - Home {% endblock title %} 
-
-<!-- Specific Page CSS goes HERE  -->
-{% block stylesheets %}{% endblock stylesheets %}
+{% block title %}{{ park_name }} — book a Field{% endblock title %}
 
 {% block content %}
-            <div class="container">
-                <div class="intro">
-                    <img class="intro-img img-fluid mb-3 mb-lg-0 rounded" src="/static/img/intro.jpg" alt="..." />
-                    <div class="intro-text left-0 text-center bg-faded p-5 rounded">
-                        <h2 class="section-heading mb-4">
-                            <span class="section-heading-upper">Fresh Coffee</span>
-                            <span class="section-heading-lower">Worth Drinking</span>
-                        </h2>
-                        <p class="mb-3">Every cup of our quality artisan coffee starts with locally sourced, hand picked ingredients. Once you try it, our coffee will be a blissful addition to your everyday morning routine - we guarantee it!</p>
-                        <div class="intro-button mx-auto"><a class="btn btn-primary btn-xl" href="#!">Visit Us Today!</a></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <section class="page-section cta">
-            <div class="container">
-                <div class="row">
-                    <div class="col-xl-9 mx-auto">
-                        <div class="cta-inner bg-faded text-center rounded">
-                            <h2 class="section-heading mb-4">
-                                <span class="section-heading-upper">Our Promise</span>
-                                <span class="section-heading-lower">To You</span>
-                            </h2>
-                            <p class="mb-0">When you walk into our shop to start your day, we are dedicated to providing you with friendly service, a welcoming atmosphere, and above all else, excellent products made with the highest quality ingredients. If you are not satisfied, please let us know and we will do whatever we can to make things right!</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div class="container">
+    <div class="text-center mb-4">
+        <h2 class="section-heading mb-2">
+            <span class="section-heading-upper">{{ opening_hours }}, seven days</span>
+            <span class="section-heading-lower">{{ park_name }}</span>
+        </h2>
+        <p class="mb-0">
+            Four soccer Fields. Pick a date, then pick a Slot — every Slot is
+            two hours and the Price is paid at the Field.
+        </p>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="get" action="/" class="row g-3 align-items-end mb-4">
+        <div class="col-auto">
+            <label for="date" class="form-label">Date</label>
+            <input type="date" class="form-control" id="date" name="date"
+                   value="{{ selected_date.isoformat() }}"
+                   min="{{ first_date.isoformat() }}"
+                   max="{{ last_date.isoformat() }}">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Show this date</button>
+        </div>
+        <div class="col-auto">
+            <p class="form-text mb-0">
+                Bookings are taken from {{ first_date.strftime('%d %b') }}
+                through {{ last_date.strftime('%d %b %Y') }}.
+            </p>
+        </div>
+    </form>
+
+    <p class="mb-2">
+        Showing <strong>{{ selected_date.strftime('%A %d %B %Y') }}</strong>
+    </p>
+
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle text-center">
+            <thead>
+                <tr>
+                    <th scope="col">Slot</th>
+                    {% for field in grid.fields %}
+                    <th scope="col">
+                        {{ field.name }}
+                        <span class="d-block small fw-normal text-muted">{{ field.surface }}</span>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for slot in grid.slots %}
+                <tr>
+                    <th scope="row" class="text-nowrap">{{ slot.label }}</th>
+                    {% for cell in slot.cells %}
+                    <td>
+                        {% if cell.status == status.AVAILABLE %}
+                        <span class="badge bg-success">${{ cell.price }}</span>
+                        {% elif cell.status == status.TAKEN %}
+                        <span class="badge bg-secondary">Taken</span>
+                        {% elif cell.status == status.BLOCKED %}
+                        <span class="badge bg-warning text-dark">Unavailable</span>
+                        {% if cell.note %}
+                        <span class="d-block small text-muted">{{ cell.note }}</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="badge bg-light text-muted">Past</span>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <p class="small text-muted">
+        <strong>Taken</strong> means another Guest holds that Slot.
+        <strong>Unavailable</strong> means the park has closed it.
+        Prices are per two-hour Slot and are paid at the Field.
+    </p>
+</div>
 {% endblock content %}

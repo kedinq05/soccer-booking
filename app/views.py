@@ -1,21 +1,46 @@
 # -*- encoding: utf-8 -*-
 """
-Copyright (c) 2019 - present AppSeed.us
+Guest pages.
 """
 
-# Flask modules
-from flask   import render_template, request, redirect, url_for, flash
-from jinja2  import TemplateNotFound
+from flask import render_template, request
 
-# App modules
-from app import app
-# from app.models import Profiles
+from app import app, availability, park, request_db
 
-# App main route + generic routing
-@app.route('/')
+
+@app.route("/")
 def index():
-    return render_template('index.html')
+    """The availability grid for a date, landing on tomorrow."""
+    requested = request.args.get("date")
+    day = park.default_date()
+    error = None
 
-@app.route('/about')
+    if requested:
+        try:
+            day = park.parse_booking_date(requested)
+        except park.InvalidBookingDate:
+            error = (
+                f"{requested} is not a date the park takes bookings for. "
+                "Choose a date from today through "
+                f"{park.booking_window()[1].isoformat()}."
+            )
+            day = park.default_date()
+
+    grid = availability.build_grid(request_db.get_connection(), day)
+
+    return render_template(
+        "index.html",
+        grid=grid,
+        selected_date=day,
+        error=error,
+        park_name=park.PARK_NAME,
+        opening_hours=park.opening_hours_label(),
+        first_date=park.booking_window()[0],
+        last_date=park.booking_window()[1],
+        status=availability,
+    )
+
+
+@app.route("/about")
 def about():
-    return render_template('about.html')
+    return render_template("about.html")

@@ -7,11 +7,27 @@ Each test starts from the four Fields and four rates with Bookings and Blocks
 truncated. The development schema soccer_booking is never referenced.
 
 Docker must be running (`docker compose up -d`).
+
+The Admin password hash and session secret are required settings with no
+default in code, so the suite supplies throwaway values before app.config is
+imported.
 """
+
+import os
 
 import pytest
 
+os.environ.setdefault("ADMIN_PASSWORD_HASH", "pbkdf2:sha256:600000$test$test")
+os.environ.setdefault("SESSION_SECRET", "test-only-session-secret")
+
 from app import config, db
+
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL", config.DEFAULT_TEST_DATABASE_URL
+)
+# Point the app at the test schema so no request can reach soccer_booking.
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+config.DATABASE_URL = TEST_DATABASE_URL
 
 # The schema the tests own. Asserted below so a misconfigured TEST_DATABASE_URL
 # cannot quietly point the suite at the demo database.
@@ -20,7 +36,7 @@ TEST_SCHEMA = "soccer_booking_test"
 
 
 def _test_url():
-    url = config.TEST_DATABASE_URL
+    url = TEST_DATABASE_URL
     schema = config.parse_database_url(url)["database"]
     if schema != TEST_SCHEMA:
         pytest.exit(
