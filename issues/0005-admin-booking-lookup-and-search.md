@@ -29,6 +29,7 @@ An Admin can correct a Booking's Guest name, phone or email so a mistyped number
 - [ ] The Field name in the list is produced by a single SQL query joining `bookings` to `fields`; a test asserts the join is present and that no Booking row is shown with a missing or guessed Field name.
 - [ ] An Admin can change a Booking's Guest name, phone or email and see the change persist and appear in the list.
 - [ ] Editing contact details cannot change the Field, date or Slot of a Booking.
+- [ ] Edited contact details follow the same rules as booking: name required and within its length limit, phone required and valid, email optional but valid if given; invalid edits are rejected with a clear message and nothing is saved.
 - [ ] Guest-supplied text — a name, phone, email or note containing HTML or script — is rendered escaped in the Admin list, never executed.
 - [ ] All of the above is refused to an unauthenticated visitor.
 

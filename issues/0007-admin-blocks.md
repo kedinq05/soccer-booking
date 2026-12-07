@@ -26,6 +26,7 @@ Blocking a Slot that already has a confirmed Booking is a conflict the Admin mus
 - [ ] An Admin can delete a Block, and the Slot returns to available with its Price.
 - [ ] Blocks are unique on `(field_id, booking_date, slot_start_hour)`; a duplicate Block is rejected with a message.
 - [ ] Attempting to Block a Slot that holds a confirmed Booking is rejected with a message telling the Admin to cancel that Booking first, and the existing Booking is untouched.
+- [ ] Editing a Block onto a Slot that already has a Block or a confirmed Booking is rejected the same way, and nothing changes.
 - [ ] All of the above is refused to an unauthenticated visitor.
 - [ ] Tests cover create, edit, delete, the duplicate Block, the conflict with a confirmed Booking, and the Guest-facing unavailability.
 
