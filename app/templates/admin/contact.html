@@ -1,0 +1,72 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}Edit contact — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <p class="mb-3"><a href="/admin/bookings?date={{ booking.booking_date.isoformat() }}">&larr; Back to Bookings</a></p>
+
+    <div class="bg-faded rounded p-4">
+        <h2 class="section-heading mb-3">
+            <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+            <span class="section-heading-lower">Edit Guest contact</span>
+        </h2>
+
+        <dl class="row mb-4">
+            <dt class="col-sm-3">Field</dt>
+            <dd class="col-sm-9">{{ booking.field_name }}</dd>
+
+            <dt class="col-sm-3">Date</dt>
+            <dd class="col-sm-9">{{ booking.booking_date.strftime('%A %d %B %Y') }}</dd>
+
+            <dt class="col-sm-3">Slot</dt>
+            <dd class="col-sm-9">{{ slot_label(booking.slot_start_hour) }}</dd>
+
+            <dt class="col-sm-3">Confirmation code</dt>
+            <dd class="col-sm-9"><code>{{ booking.confirmation_code }}</code></dd>
+        </dl>
+
+        <p class="text-muted small">
+            Only the Guest's contact details change. The Field, date and Slot stay
+            exactly as they are.
+        </p>
+
+        {% if errors %}
+        <div class="alert alert-danger" role="alert">
+            <p class="mb-1">Please fix the highlighted items and submit again.</p>
+            <p class="mb-0">Nothing was saved.</p>
+        </div>
+        {% endif %}
+
+        <form method="post" action="/admin/bookings/{{ booking.id }}/contact" novalidate>
+            <div class="mb-3">
+                <label for="guest_name" class="form-label">Guest name</label>
+                <input class="form-control{% if errors.guest_name %} is-invalid{% endif %}"
+                       id="guest_name" name="guest_name" maxlength="{{ limits.name }}"
+                       value="{{ form.get('guest_name', '') }}" required>
+                {% if errors.guest_name %}<div class="invalid-feedback">{{ errors.guest_name }}</div>{% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label for="guest_phone" class="form-label">Phone</label>
+                <input class="form-control{% if errors.guest_phone %} is-invalid{% endif %}"
+                       id="guest_phone" name="guest_phone" type="tel"
+                       maxlength="{{ limits.phone }}"
+                       value="{{ form.get('guest_phone', '') }}" required>
+                {% if errors.guest_phone %}<div class="invalid-feedback">{{ errors.guest_phone }}</div>{% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label for="guest_email" class="form-label">Email <span class="text-muted">(optional)</span></label>
+                <input class="form-control{% if errors.guest_email %} is-invalid{% endif %}"
+                       id="guest_email" name="guest_email" type="email"
+                       maxlength="{{ limits.email }}"
+                       value="{{ form.get('guest_email', '') }}">
+                {% if errors.guest_email %}<div class="invalid-feedback">{{ errors.guest_email }}</div>{% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save contact details</button>
+        </form>
+    </div>
+</div>
+{% endblock content %}

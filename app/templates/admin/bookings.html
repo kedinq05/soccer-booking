@@ -1,0 +1,133 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}Bookings — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <div class="bg-faded rounded p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+            <h2 class="section-heading mb-2">
+                <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+                <span class="section-heading-lower">Bookings</span>
+            </h2>
+            <form method="post" action="/admin/logout">
+                <button type="submit" class="btn btn-secondary">Sign out</button>
+            </form>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-lg-7">
+                <form method="get" action="/admin/bookings" class="row g-2">
+                    <div class="col-sm-6">
+                        <label for="date" class="form-label">Date</label>
+                        <input class="form-control" id="date" name="date" type="date"
+                               value="{{ selected_date.isoformat() }}"
+                               min="{{ first_date.isoformat() }}"
+                               max="{{ last_date.isoformat() }}">
+                    </div>
+                    <div class="col-sm-6 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Show that date</button>
+                    </div>
+                </form>
+            </div>
+            <div class="col-lg-5">
+                <form method="get" action="/admin/bookings" class="row g-2">
+                    <div class="col-sm-7">
+                        <label for="q" class="form-label">Code or phone</label>
+                        <input class="form-control" id="q" name="q" type="search"
+                               value="{{ query }}" placeholder="482913 or 555 010 2201">
+                    </div>
+                    <div class="col-sm-5 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if message %}
+        <div class="alert alert-warning" role="alert">{{ message }}</div>
+        {% endif %}
+
+        {% if request.args.get('saved') %}
+        <div class="alert alert-success" role="alert">
+            Contact details for Booking {{ request.args.get('saved') }} were saved.
+        </div>
+        {% endif %}
+
+        {% if query %}
+        <p class="mb-2">
+            {{ bookings | length }} {{ 'Booking' if bookings | length == 1 else 'Bookings' }}
+            for “{{ query }}”.
+            <a href="/admin/bookings?date={{ selected_date.isoformat() }}">Clear the search</a>
+        </p>
+        {% else %}
+        <p class="mb-2">
+            {{ bookings | length }} {{ 'Booking' if bookings | length == 1 else 'Bookings' }}
+            on {{ selected_date.strftime('%A %d %B %Y') }}.
+        </p>
+        {% endif %}
+
+        {% if bookings %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Field</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Slot</th>
+                        <th scope="col">Guest</th>
+                        <th scope="col">Phone</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Code</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Edit</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr{% if booking.status == 'cancelled' %} class="table-warning"{% endif %}>
+                        <td>{{ booking.field_name }}</td>
+                        <td>{{ booking.booking_date.strftime('%d %b %Y') }}</td>
+                        <td>{{ slot_label(booking.slot_start_hour) }}</td>
+                        <td>{{ booking.guest_name }}</td>
+                        <td>{{ booking.guest_phone }}</td>
+                        <td>${{ booking.price }}</td>
+                        <td><code>{{ booking.confirmation_code }}</code></td>
+                        <td>
+                            {% if booking.status == 'cancelled' %}
+                            <strong>Cancelled</strong>
+                            {% if booking.cancellation_reason %}
+                            <div class="small">{{ booking.cancellation_reason }}</div>
+                            {% endif %}
+                            {% else %}
+                            Confirmed
+                            {% endif %}
+                        </td>
+                        <td><a href="/admin/bookings/{{ booking.id }}/contact">Edit contact</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% elif not message %}
+        <p class="mb-0"><strong>No Bookings match that search.</strong> Check the code, or try the Guest's phone number.</p>
+        {% endif %}
+
+        <h3 class="h5 mt-4 mb-2">Rejected sign-ins</h3>
+        {% if attempts %}
+        <p class="mb-2">{{ attempts | length }} rejected {{ 'attempt' if attempts | length == 1 else 'attempts' }} in the last 24 hours.</p>
+        <ul class="mb-0">
+            {% for attempted_at in attempts %}
+            <li>{{ attempted_at.strftime('%d %b %Y %H:%M') }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mb-0">No rejected sign-ins in the last 24 hours.</p>
+        {% endif %}
+
+        <p class="text-muted small mt-4 mb-0">
+            This session ends after {{ idle_minutes }} minutes without a request.
+        </p>
+    </div>
+</div>
+{% endblock content %}

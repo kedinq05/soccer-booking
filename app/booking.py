@@ -43,19 +43,24 @@ def normalise_phone(raw):
     return " ".join((raw or "").split())
 
 
-def validate_submission(connection, form, now=None):
-    """
-    Check a submitted Booking and return the values to write.
+def phone_digits(raw):
+    """Just the digits of a phone number, so a search can ignore its punctuation."""
+    return "".join(character for character in (raw or "") if character.isdigit())
 
-    Raises BookingRejected with a message per bad field. Every rule the PRD
-    names is enforced here, server-side, so a Guest never sees a 500.
+
+def validate_contact(form, label="your"):
     """
-    now = now or datetime.datetime.now()
+    Check the name, phone and email a Booking carries.
+
+    Shared by the Guest's form and the Admin's contact-details edit, so both
+    reject the same input. Returns the values to write and a message per bad
+    field; `label` names the owner in the name message.
+    """
     errors = {}
 
     name = (form.get("guest_name") or "").strip()
     if not name:
-        errors["guest_name"] = "Please enter your name."
+        errors["guest_name"] = f"Please enter {label} name."
     elif len(name) > NAME_MAX:
         errors["guest_name"] = f"Name must be {NAME_MAX} characters or fewer."
 
@@ -67,12 +72,28 @@ def validate_submission(connection, form, now=None):
             "Phone numbers may contain digits, spaces, brackets, dots, a dash "
             "and a leading +."
         )
-    elif not 7 <= sum(character.isdigit() for character in phone) <= 15:
+    elif not 7 <= len(phone_digits(phone)) <= 15:
         errors["guest_phone"] = "Please enter a phone number of 7 to 15 digits."
 
     email = (form.get("guest_email") or "").strip() or None
     if email and (len(email) > EMAIL_MAX or not _EMAIL.match(email)):
         errors["guest_email"] = "Please enter an email address like name@example.com."
+
+    return (
+        {"guest_name": name, "guest_phone": phone, "guest_email": email},
+        errors,
+    )
+
+
+def validate_submission(connection, form, now=None):
+    """
+    Check a submitted Booking and return the values to write.
+
+    Raises BookingRejected with a message per bad field. Every rule the PRD
+    names is enforced here, server-side, so a Guest never sees a 500.
+    """
+    now = now or datetime.datetime.now()
+    contact, errors = validate_contact(form)
 
     notes = (form.get("guest_notes") or "").strip() or None
     if notes and len(notes) > NOTES_MAX:
@@ -131,12 +152,28 @@ def validate_submission(connection, form, now=None):
         "field": field,
         "booking_date": day,
         "slot_start_hour": start_hour,
-        "guest_name": name,
-        "guest_phone": phone,
-        "guest_email": email,
+        "guest_name": contact["guest_name"],
+        "guest_phone": contact["guest_phone"],
+        "guest_email": contact["guest_email"],
         "guest_notes": notes,
         "price": price,
     }
+
+
+def update_contact(connection, booking_id, form):
+    """
+    Correct a Booking's Guest name, phone or email, touching nothing else.
+
+    The UPDATE names only the three contact columns, so the Field, date and
+    Slot of the Booking cannot move. Raises BookingRejected with a message per
+    bad field; nothing is written unless every field is accepted.
+    """
+    contact, errors = validate_contact(form)
+    if errors:
+        raise BookingRejected(errors)
+
+    tables.update_booking_contact(connection, booking_id, contact)
+    return tables.booking_by_id(connection, booking_id)
 
 
 def create_booking(connection, values):

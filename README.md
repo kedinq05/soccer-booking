@@ -118,6 +118,24 @@ A Guest cookie, or any session without the Admin key, gains nothing: Admin
 access depends only on that key plus a fresh timestamp, both inside the signed
 session.
 
+## Admin Booking lookup
+
+`/admin` and `/admin/bookings` are the desk's lookup tool. Both need the Admin
+session.
+
+- `?date=YYYY-MM-DD` lists every Booking for a date in the bookable window —
+  Field name, Guest name, phone, Price and Confirmation code — with cancelled
+  Bookings marked and showing their cancellation reason.
+- `?q=` searches by Confirmation code (exact, six digits) or by phone number.
+  The phone search compares digits only, so spaces, dashes, brackets, dots and a
+  leading `+` make no difference. A search with no matches says so.
+- Field names come from one statement with an explicit
+  `INNER JOIN fields f ON f.id = b.field_id`, not a per-row lookup.
+- `/admin/bookings/<id>/contact` edits a Guest's name, phone or email only. The
+  URL and the `UPDATE` name no Field, date or Slot, so an edit cannot move a
+  Booking; the same validation as the Guest's booking form applies, and a
+  rejected edit saves nothing.
+
 <br />
 
 ## Build from sources

@@ -75,6 +75,71 @@ def booking_by_confirmation_code(connection, code):
     )
 
 
+def booking_by_id(connection, booking_id):
+    return db.fetch_one(
+        connection, _BOOKING_SELECT + "WHERE b.id = %s", (booking_id,)
+    )
+
+
+def bookings_on(connection, day):
+    """
+    Every Booking for a date, cancelled ones included, with its Field name.
+
+    One statement: the Field name comes from an INNER JOIN to `fields`, not a
+    per-row lookup, so a Booking can never be listed without its Field.
+    """
+    return db.fetch_all(
+        connection,
+        _BOOKING_SELECT
+        + "WHERE b.booking_date = %s "
+        "ORDER BY f.name, b.slot_start_hour, b.id",
+        (day,),
+    )
+
+
+def bookings_by_phone(connection, digits):
+    """
+    Bookings whose phone number contains `digits`, ignoring punctuation.
+
+    The phone is stored as the Guest typed it, so both the stored value and
+    the search are reduced to digits before comparing: spaces, dashes, dots,
+    brackets and a leading + cannot stop a match. A number typed with a leading
+    1 for the country code is retried without it, since the Booking stores the
+    national number.
+    """
+    rows = db.fetch_all(
+        connection,
+        _BOOKING_SELECT
+        + "WHERE REGEXP_REPLACE(b.guest_phone, '[^0-9]', '') LIKE %s "
+        "ORDER BY b.booking_date, b.slot_start_hour, b.id",
+        (f"%{digits}%",),
+    )
+    if not rows and len(digits) > 10 and digits.startswith("1"):
+        rows = db.fetch_all(
+            connection,
+            _BOOKING_SELECT
+            + "WHERE REGEXP_REPLACE(b.guest_phone, '[^0-9]', '') LIKE %s "
+            "ORDER BY b.booking_date, b.slot_start_hour, b.id",
+            (f"%{digits[1:]}%",),
+        )
+    return rows
+
+
+def update_booking_contact(connection, booking_id, contact):
+    """Write only a Booking's Guest name, phone and email."""
+    return db.execute(
+        connection,
+        "UPDATE bookings SET guest_name = %s, guest_phone = %s, "
+        "guest_email = %s WHERE id = %s",
+        (
+            contact["guest_name"],
+            contact["guest_phone"],
+            contact["guest_email"],
+            booking_id,
+        ),
+    )
+
+
 def insert_booking(connection, **values):
     """Write one confirmed Booking and return its id."""
     db.execute(
