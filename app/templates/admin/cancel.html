@@ -1,0 +1,88 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}Cancel Booking — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <p class="mb-3">
+        <a href="/admin/bookings?date={{ booking.booking_date.isoformat() }}">&larr; Back to Bookings</a>
+        ·
+        <a href="/admin/grid?date={{ booking.booking_date.isoformat() }}">See the grid</a>
+    </p>
+
+    <div class="bg-faded rounded p-4">
+        <h2 class="section-heading mb-3">
+            <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+            <span class="section-heading-lower">Cancel this Booking</span>
+        </h2>
+
+        <dl class="row mb-4">
+            <dt class="col-sm-3">Field</dt>
+            <dd class="col-sm-9">{{ booking.field_name }}</dd>
+
+            <dt class="col-sm-3">Date</dt>
+            <dd class="col-sm-9">{{ booking.booking_date.strftime('%A %d %B %Y') }}</dd>
+
+            <dt class="col-sm-3">Slot</dt>
+            <dd class="col-sm-9">{{ slot_label(booking.slot_start_hour) }}</dd>
+
+            <dt class="col-sm-3">Guest</dt>
+            <dd class="col-sm-9">
+                {{ booking.guest_name }} · {{ booking.guest_phone }}
+                {% if booking.guest_email %}<span class="d-block small text-muted">{{ booking.guest_email }}</span>{% endif %}
+            </dd>
+
+            <dt class="col-sm-3">Price</dt>
+            <dd class="col-sm-9">${{ booking.price }}</dd>
+
+            <dt class="col-sm-3">Confirmation code</dt>
+            <dd class="col-sm-9"><code>{{ booking.confirmation_code }}</code></dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                {% if booking.status == 'cancelled' %}
+                <strong>Cancelled</strong>
+                {% if booking.cancellation_reason %}
+                <span class="d-block small">{{ booking.cancellation_reason }}</span>
+                {% endif %}
+                {% if booking.cancelled_at %}
+                <span class="d-block small text-muted">Released {{ booking.cancelled_at.strftime('%d %b %Y %H:%M') }}</span>
+                {% endif %}
+                {% else %}
+                Confirmed
+                {% endif %}
+            </dd>
+        </dl>
+
+        <p class="small text-muted">
+            Cancelling keeps the Booking and its Confirmation code on record and
+            releases the Slot straight away. The app does not hold the Slot: the
+            next Guest to book it online gets it, so tell the caller to re-book
+            now if they want another time.
+        </p>
+
+        {% if message %}
+        <div class="alert alert-danger" role="alert">{{ message }}</div>
+        {% endif %}
+
+        {% if booking.status == 'confirmed' %}
+        <form method="post" action="/admin/bookings/{{ booking.id }}/cancel" novalidate>
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="mb-3">
+                <label for="cancellation_reason" class="form-label">Reason</label>
+                <textarea class="form-control{% if message %} is-invalid{% endif %}"
+                          id="cancellation_reason" name="cancellation_reason"
+                          rows="3" maxlength="{{ reason_max }}" required
+                          placeholder="Guest rang to cancel">{{ form.get('cancellation_reason', '') }}</textarea>
+                <div class="form-text">
+                    Required. This is what staff will see when they ask why the Slot was released.
+                </div>
+            </div>
+            <button type="submit" class="btn btn-danger">Cancel this Booking</button>
+        </form>
+        {% else %}
+        <p class="mb-0"><strong>Nothing more to do.</strong> This Booking is already cancelled.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

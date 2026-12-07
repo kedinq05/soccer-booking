@@ -15,6 +15,8 @@
             </form>
         </div>
 
+        <p class="mb-3"><a href="/admin/grid?date={{ selected_date.isoformat() }}">See the grid for this date &rarr;</a></p>
+
         <div class="row g-3 mb-4">
             <div class="col-lg-7">
                 <form method="get" action="/admin/bookings" class="row g-2">
@@ -51,6 +53,12 @@
         {% if request.args.get('saved') %}
         <div class="alert alert-success" role="alert">
             Contact details for Booking {{ request.args.get('saved') }} were saved.
+        </div>
+        {% endif %}
+
+        {% if request.args.get('cancelled') %}
+        <div class="alert alert-success" role="alert">
+            Booking {{ request.args.get('cancelled') }} was cancelled and its Slot is free again.
         </div>
         {% endif %}
 
@@ -103,7 +111,12 @@
                             Confirmed
                             {% endif %}
                         </td>
-                        <td><a href="/admin/bookings/{{ booking.id }}/contact">Edit contact</a></td>
+                        <td>
+                            <a href="/admin/bookings/{{ booking.id }}/contact">Edit contact</a>
+                            {% if booking.status == 'confirmed' %}
+                            · <a href="/admin/bookings/{{ booking.id }}/cancel?next=/admin/bookings%3Fdate%3D{{ booking.booking_date.isoformat() }}">Cancel</a>
+                            {% endif %}
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

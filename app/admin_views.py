@@ -11,7 +11,7 @@ from flask import (
     url_for,
 )
 
-from app import admin_auth, app, booking, park, request_db, tables
+from app import admin_auth, app, availability, booking, park, request_db, tables
 
 # A six-digit Confirmation code, exactly as stored. Anything else is a phone
 # search, because the code search must be exact.
@@ -134,6 +134,118 @@ def _bookings_page():
         attempts=admin_auth.recent_attempts(connection),
         slot_label=park.slot_label,
     )
+
+
+@app.route("/admin/grid")
+@admin_auth.require_admin
+def admin_grid_page():
+    """
+    The desk's grid: the same Slots the Guest grid shows, with who holds each.
+
+    A cancelled Booking is not taken and is not shown in the cell, because the
+    Slot is free again the moment the Cancellation is written.
+    """
+    connection = request_db.get_connection()
+    raw_date = request.args.get("date")
+    message = None
+    day = park.default_date()
+
+    if raw_date:
+        try:
+            day = park.parse_booking_date(raw_date)
+        except park.InvalidBookingDate:
+            message = (
+                f"{raw_date} is not a date the park takes bookings for. "
+                "Choose a date from today through "
+                f"{park.booking_window()[1].isoformat()}."
+            )
+
+    grid = availability.build_grid(connection, day)
+    holders = {
+        (record["field_id"], record["slot_start_hour"]): record
+        for record in tables.bookings_on(connection, day)
+        if record["status"] == "confirmed"
+    }
+
+    return render_template(
+        "admin/grid.html",
+        park_name=park.PARK_NAME,
+        opening_hours=park.opening_hours_label(),
+        grid=grid,
+        selected_date=day,
+        first_date=park.booking_window()[0],
+        last_date=park.booking_window()[1],
+        message=message,
+        holders=holders,
+        status=availability,
+        slot_label=park.slot_label,
+        cancelled_code=request.args.get("cancelled"),
+    )
+
+
+@app.route("/admin/bookings/<int:booking_id>/cancel", methods=["GET", "POST"])
+@admin_auth.require_admin
+def admin_cancel_booking(booking_id):
+    """
+    Release a Booking with a reason; the row survives and the Slot frees up.
+
+    The reason is required, so a Cancellation always records why the Slot was
+    released. A Booking that is already cancelled is refused rather than
+    overwritten, so exactly one reason is kept.
+    """
+    connection = request_db.get_connection()
+    record = tables.booking_by_id(connection, booking_id)
+    if record is None:
+        abort(404)
+
+    form = {"cancellation_reason": ""}
+    status = 200
+
+    if request.method == "POST":
+        form = request.form.to_dict()
+        try:
+            booking.cancel(connection, booking_id, form)
+        except booking.CancellationRejected as rejected:
+            message = rejected.message
+            status = 422
+        except booking.AlreadyCancelled:
+            message = (
+                "That Booking is already cancelled, so its reason was left as "
+                "it was."
+            )
+            status = 409
+            # It may have been released by another Admin since this page loaded.
+            record = tables.booking_by_id(connection, booking_id)
+        else:
+            destination = request.form.get("next") or url_for("admin_grid_page")
+            if not _is_admin_path(destination):
+                destination = url_for("admin_grid_page")
+            separator = "&" if "?" in destination else "?"
+            return redirect(
+                f"{destination}{separator}cancelled={record['confirmation_code']}"
+            )
+    else:
+        message = None
+
+    return (
+        render_template(
+            "admin/cancel.html",
+            park_name=park.PARK_NAME,
+            opening_hours=park.opening_hours_label(),
+            booking=record,
+            form=form,
+            message=message,
+            reason_max=booking.REASON_MAX,
+            next=request.values.get("next", ""),
+            slot_label=park.slot_label,
+        ),
+        status,
+    )
+
+
+def _is_admin_path(target):
+    """Only same-site Admin paths are redirected to after an action."""
+    return target == "/admin" or target.startswith("/admin/")
 
 
 @app.route("/admin/bookings/<int:booking_id>/contact", methods=["GET", "POST"])

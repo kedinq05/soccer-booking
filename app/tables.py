@@ -140,6 +140,22 @@ def update_booking_contact(connection, booking_id, contact):
     )
 
 
+def cancel_booking(connection, booking_id, reason, when):
+    """
+    Release a confirmed Booking, keeping every other column as it was.
+
+    The status test lives in the WHERE clause, so two Admins cancelling the
+    same Booking at once cannot both record a reason: the second matches no
+    row and gets 0 back.
+    """
+    return db.execute(
+        connection,
+        "UPDATE bookings SET status = 'cancelled', cancellation_reason = %s, "
+        "cancelled_at = %s WHERE id = %s AND status = 'confirmed'",
+        (reason, when, booking_id),
+    )
+
+
 def insert_booking(connection, **values):
     """Write one confirmed Booking and return its id."""
     db.execute(

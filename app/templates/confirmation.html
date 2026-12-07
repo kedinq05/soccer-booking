@@ -1,19 +1,39 @@
 {% extends "layouts/base.html" %}
 
-{% block title %}Booking confirmed — {{ park_name }}{% endblock title %}
+{% set cancelled = booking.status == 'cancelled' %}
+
+{% block title %}{{ 'Booking cancelled' if cancelled else 'Booking confirmed' }} — {{ park_name }}{% endblock title %}
 
 {% block content %}
 <div class="container">
     <h2 class="section-heading mb-2">
         <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
-        <span class="section-heading-lower">Booking confirmed</span>
+        <span class="section-heading-lower">{{ 'Booking cancelled' if cancelled else 'Booking confirmed' }}</span>
     </h2>
 
+    {% if cancelled %}
+    <div class="alert alert-danger cancellation-notice" role="alert">
+        <p class="mb-2">
+            <strong>This Booking was cancelled.</strong> The Slot is no longer
+            held for you, and someone else may book it.
+        </p>
+        {% if booking.cancellation_reason %}
+        <p class="mb-2"><strong>Reason:</strong> {{ booking.cancellation_reason }}</p>
+        {% endif %}
+        <p class="mb-0">
+            Your Confirmation code
+            <strong class="font-monospace">{{ booking.confirmation_code }}</strong>
+            stays on the park's record so staff can explain what happened. To
+            book again, choose another Slot on the schedule.
+        </p>
+    </div>
+    {% else %}
     <div class="alert alert-success" role="alert">
         Your Confirmation code is
         <strong class="fs-4 font-monospace">{{ booking.confirmation_code }}</strong>.
         Write it down or photograph this page.
     </div>
+    {% endif %}
 
     <div class="card mb-4">
         <div class="card-body">

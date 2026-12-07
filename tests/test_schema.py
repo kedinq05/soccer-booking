@@ -162,6 +162,37 @@ def test_a_cancelled_booking_does_not_hold_the_slot(connection):
         insert_booking(connection, status="confirmed")
 
 
+def test_cancelling_an_existing_booking_frees_the_slot(connection):
+    """The UPDATE alone must relax the key: status moves, confirmed_slot clears."""
+    row = insert_booking(connection, status="confirmed")
+    assert row["confirmed_slot"] == 1
+
+    db.execute(
+        connection,
+        "UPDATE bookings SET status = 'cancelled', cancellation_reason = 'Rang', "
+        "cancelled_at = NOW() WHERE id = %s",
+        (row["id"],),
+    )
+
+    after = db.fetch_one(
+        connection, "SELECT status, confirmed_slot FROM bookings WHERE id = %s",
+        (row["id"],),
+    )
+    assert after["status"] == "cancelled"
+    assert after["confirmed_slot"] is None
+
+    insert_booking(connection, status="confirmed")
+
+
+def test_the_unique_key_permits_many_cancelled_and_one_confirmed_row(connection):
+    for _ in range(3):
+        insert_booking(connection, status="cancelled", cancellation_reason="Rang")
+    insert_booking(connection, status="confirmed")
+
+    with pytest.raises(pymysql.err.IntegrityError):
+        insert_booking(connection, status="confirmed")
+
+
 def test_confirmation_code_is_unique(connection):
     insert_booking(connection, confirmation_code="123456")
     with pytest.raises(pymysql.err.IntegrityError):

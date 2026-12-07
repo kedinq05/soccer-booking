@@ -136,6 +136,27 @@ session.
   Booking; the same validation as the Guest's booking form applies, and a
   rejected edit saves nothing.
 
+## Cancelling a Booking
+
+Cancelling is how a phone call ends: the Booking is released, never deleted.
+
+- `/admin/grid?date=YYYY-MM-DD` is the desk's grid — the same Slots the Guest
+  grid shows, with the Guest, phone and Confirmation code in each booked cell
+  and a Cancel link. A cancelled Booking is not taken, so its cell shows as
+  available with the band's Price the moment the Cancellation is written.
+- `/admin/bookings/<id>/cancel` asks for a required reason and then sets
+  `status = 'cancelled'`, `cancellation_reason` and `cancelled_at`. The Guest,
+  Price and Confirmation code are untouched, so the row survives for staff to
+  explain the released Slot. The confirmation link still prints.
+- Cancelling a Booking that is already cancelled is refused with a message and
+  leaves the first reason in place.
+- The Slot is not held for anyone: the next Guest to book it online gets it.
+- The database enforces one confirmed Booking per Slot with a unique key over a
+  stored generated column that is `1` when confirmed and `NULL` when cancelled.
+  Any number of cancelled Bookings may therefore share a Slot, while a second
+  confirmed Booking fails as "just taken". Changing `status` alone relaxes the
+  key; the application never rewrites the constraint.
+
 <br />
 
 ## Build from sources

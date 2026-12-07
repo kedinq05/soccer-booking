@@ -11027,3 +11027,13 @@ p {
 .address strong {
   font-size: 1.2rem;
 }
+
+/* A cancelled Booking is printed at the gate too, so the warning must read as a
+   warning on paper: browsers drop alert backgrounds when printing by default. */
+@media print {
+  .cancellation-notice {
+    -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+    border: 2px solid #842029;
+  }
+}

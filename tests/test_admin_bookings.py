@@ -183,6 +183,67 @@ def test_a_cancelled_booking_is_listed_marked_and_with_its_reason(admin, conn):
     assert "Guest rang to cancel, rain" in body
 
 
+# --- the confirmation page a Guest keeps ----------------------------------
+
+
+def test_a_confirmed_confirmation_page_is_unchanged(admin, conn):
+    """D4: a live Booking still reads as confirmed, success banner and all."""
+    book(conn)
+
+    body = admin.get("/bookings/" + "a" * 32).get_data(as_text=True)
+
+    assert "<title>Booking confirmed — Riverside Park" in body
+    assert '<span class="section-heading-lower">Booking confirmed</span>' in body
+    assert "Your Confirmation code is" in body
+    assert 'class="alert alert-success"' in body
+    assert "cancelled" not in body.lower()
+    assert "alert-danger" not in body
+    assert "cancellation-notice" not in body
+
+
+def test_a_cancelled_confirmation_page_says_so_in_the_heading_and_a_warning(
+    admin, conn
+):
+    """D4: the printed page must not claim a released Booking is confirmed."""
+    booking_id = book(conn)
+    admin.post(
+        f"/admin/bookings/{booking_id}/cancel",
+        data={"cancellation_reason": "Guest rang to cancel, rain"},
+    )
+
+    body = admin.get("/bookings/" + "a" * 32).get_data(as_text=True)
+
+    assert "<title>Booking cancelled — Riverside Park" in body
+    assert '<span class="section-heading-lower">Booking cancelled</span>' in body
+    assert "Booking confirmed" not in body
+
+    assert 'class="alert alert-danger cancellation-notice"' in body
+    assert "This Booking was cancelled." in body
+    assert "The Slot is no longer" in body
+    assert "Reason:" in body
+    assert "Guest rang to cancel, rain" in body
+
+    assert "Your Confirmation code is" not in body
+    assert "alert-success" not in body
+
+
+def test_the_cancelled_page_still_prints_the_booking_details(admin, conn):
+    booking_id = book(conn)
+    admin.post(
+        f"/admin/bookings/{booking_id}/cancel",
+        data={"cancellation_reason": "Guest rang"},
+    )
+
+    body = admin.get("/bookings/" + "a" * 32).get_data(as_text=True)
+
+    assert "482913" in body
+    assert "Ana Ruiz" in body
+    assert "North Field" in body
+    assert "16:00–18:00" in body
+    assert "$100" in body
+    assert "Print this page" in body
+
+
 # --- search ---------------------------------------------------------------
 
 

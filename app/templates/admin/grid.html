@@ -1,0 +1,99 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}Grid — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <div class="bg-faded rounded p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+            <h2 class="section-heading mb-2">
+                <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+                <span class="section-heading-lower">Grid</span>
+            </h2>
+            <form method="post" action="/admin/logout">
+                <button type="submit" class="btn btn-secondary">Sign out</button>
+            </form>
+        </div>
+
+        <form method="get" action="/admin/grid" class="row g-2 mb-4">
+            <div class="col-sm-6">
+                <label for="date" class="form-label">Date</label>
+                <input class="form-control" id="date" name="date" type="date"
+                       value="{{ selected_date.isoformat() }}"
+                       min="{{ first_date.isoformat() }}"
+                       max="{{ last_date.isoformat() }}">
+            </div>
+            <div class="col-sm-6 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Show that date</button>
+            </div>
+        </form>
+
+        {% if message %}
+        <div class="alert alert-warning" role="alert">{{ message }}</div>
+        {% endif %}
+
+        {% if cancelled_code %}
+        <div class="alert alert-success" role="alert">
+            Booking {{ cancelled_code }} was cancelled and its Slot is free again.
+        </div>
+        {% endif %}
+
+        <p class="mb-2">
+            {{ selected_date.strftime('%A %d %B %Y') }} ·
+            <a href="/admin/bookings?date={{ selected_date.isoformat() }}">the Booking list for this date</a>
+        </p>
+
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center">
+                <thead>
+                    <tr>
+                        <th scope="col">Slot</th>
+                        {% for field in grid.fields %}
+                        <th scope="col">
+                            {{ field.name }}
+                            <span class="d-block small fw-normal text-muted">{{ field.surface }}</span>
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for slot in grid.slots %}
+                    <tr>
+                        <th scope="row" class="text-nowrap">{{ slot.label }}</th>
+                        {% for cell in slot.cells %}
+                        {% set holder = holders.get((cell.field_id, slot.start_hour)) %}
+                        <td>
+                            {% if cell.status == status.AVAILABLE %}
+                            <span class="badge bg-success">${{ cell.price }} — available</span>
+                            {% elif cell.status == status.TAKEN and holder %}
+                            <span class="badge bg-secondary">Booked</span>
+                            <span class="d-block small mt-1">{{ holder.guest_name }}</span>
+                            <span class="d-block small text-muted">{{ holder.guest_phone }}</span>
+                            <span class="d-block small"><code>{{ holder.confirmation_code }}</code></span>
+                            <a class="small" href="/admin/bookings/{{ holder.id }}/cancel?next={{ request.path }}%3Fdate%3D{{ selected_date.isoformat() }}">Cancel</a>
+                            {% elif cell.status == status.TAKEN %}
+                            <span class="badge bg-secondary">Booked</span>
+                            {% elif cell.status == status.BLOCKED %}
+                            <span class="badge bg-warning text-dark">Unavailable</span>
+                            {% if cell.note %}
+                            <span class="d-block small text-muted">{{ cell.note }}</span>
+                            {% endif %}
+                            {% else %}
+                            <span class="badge bg-light text-muted">Past</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="small text-muted mb-0">
+            <strong>Booked</strong> means a Guest holds the Slot.
+            <strong>Unavailable</strong> means the park has closed it.
+            A Slot shows as available here the moment its Booking is cancelled.
+        </p>
+    </div>
+</div>
+{% endblock content %}

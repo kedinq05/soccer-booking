@@ -17,6 +17,7 @@ NAME_MAX = 120
 PHONE_MAX = 32
 EMAIL_MAX = 254
 NOTES_MAX = 500
+REASON_MAX = 255
 
 # A phone the desk can dial and recognise on caller ID: digits with the usual
 # separators, optionally leading +, between 7 and 15 digits.
@@ -36,6 +37,18 @@ class BookingRejected(ValueError):
 
 class SlotTaken(Exception):
     """Another Guest confirmed this Slot between the form and the submission."""
+
+
+class CancellationRejected(ValueError):
+    """An Admin's Cancellation cannot be accepted. Carries one message."""
+
+    def __init__(self, message):
+        self.message = message
+        super().__init__(message)
+
+
+class AlreadyCancelled(Exception):
+    """The Booking was already cancelled; nothing was written."""
 
 
 def normalise_phone(raw):
@@ -173,6 +186,38 @@ def update_contact(connection, booking_id, form):
         raise BookingRejected(errors)
 
     tables.update_booking_contact(connection, booking_id, contact)
+    return tables.booking_by_id(connection, booking_id)
+
+
+def cancel(connection, booking_id, form, now=None):
+    """
+    Cancel a confirmed Booking with the reason the Admin gave.
+
+    The row is never deleted: it keeps its Guest, Price and Confirmation code,
+    so staff can explain later why the Slot was released. Raises
+    CancellationRejected when the reason is missing and AlreadyCancelled when
+    the Booking has already been released, so one reason is all that is ever
+    recorded.
+    """
+    record = tables.booking_by_id(connection, booking_id)
+    if record is None:
+        raise LookupError("no such Booking")
+
+    if record["status"] == "cancelled":
+        raise AlreadyCancelled()
+
+    reason = " ".join((form.get("cancellation_reason") or "").split())
+    if not reason:
+        raise CancellationRejected("Please give the reason for the Cancellation.")
+    if len(reason) > REASON_MAX:
+        raise CancellationRejected(
+            f"The reason must be {REASON_MAX} characters or fewer."
+        )
+
+    when = now or datetime.datetime.now().replace(microsecond=0)
+    if not tables.cancel_booking(connection, booking_id, reason, when):
+        # Another Admin released it between the read and the write.
+        raise AlreadyCancelled()
     return tables.booking_by_id(connection, booking_id)
 
 
