@@ -22,7 +22,7 @@ A single shared Admin login — held by the park supervisor, password issued to 
 **Finding and choosing**
 
 1. As a Guest, I want to see the park's schedule for a chosen date, so that I can tell at a glance which Fields and Slots are free.
-2. As a Guest, I want the schedule to show four Fields side by side, so that I can compare Slots on different pitches without navigating.
+2. As a Guest, I want the schedule to show all active Fields side by side, so that I can compare Slots on different pitches without navigating.
 3. As a Guest, I want each Slot labelled with its Price, so that I know what I will owe before I commit.
 4. As a Guest, I want the schedule to open on tomorrow rather than today, so that I am not shown Slots that have already started or that staff are still handling on the same day.
 5. As a Guest, I want a date picker covering today through thirty days ahead, so that I can plan around a match without ringing the park.
@@ -86,6 +86,11 @@ A single shared Admin login — held by the park supervisor, password issued to 
 51. As an Admin, I want Blocked Slots to look different from booked Slots, so that I can tell a closure from a customer.
 52. As an Admin, I want rejected login attempts to be visible, so that a colleague hammering the shared password does not go unnoticed.
 53. As an Admin, I want my session to expire, so that a forgotten browser at the desk is not a permanent open door.
+64. As an Admin, I want to see a list of all Fields, so that I can manage them in one place.
+65. As an Admin, I want to add a Field with a name, surface and active flag, so that a new pitch can be booked.
+66. As an Admin, I want to edit a Field's name, surface and active flag, so that I can correct details or close a Field.
+67. As an Admin, I want deleting a Field to be rejected with a clear message if any Bookings or Blocks use it, so that no Booking loses its Field.
+68. As an Admin, I want to edit an existing Block's date, Slot start hour and note, so that I can fix a closure without deleting it.
 
 **Pricing**
 
@@ -137,7 +142,7 @@ Six random digits, generated in the application, unique across Bookings, retried
 
 One shared credential, stored as a password hash in configuration and never in the database. Admin authentication lives on its own login route and writes a session key distinct from any Guest state, so a page's behaviour depends on that key and not on the presence of a cookie alone. Sessions expire.
 
-Admin may: view the grid for any bookable date, list and search Bookings, cancel a Booking with a reason, edit a Booking's Guest contact details, Block a Slot with a note, and unblock a Slot. Admin may **not** create a Booking, and may **not** reassign one to another Slot — a reschedule is a Cancellation followed by the Guest booking online. This follows Q14 (b) and Q15 (a): the released Slot becomes publicly available at once, and the app does not hold it.
+Admin may: view the grid for any bookable date, list and search Bookings, cancel a Booking with a reason, edit a Booking's Guest contact details, Block a Slot with a note, edit a Block, unblock a Slot, and manage Fields (list, create, edit, delete). Admin may **not** create a Booking, and may **not** reassign one to another Slot — a reschedule is a Cancellation followed by the Guest booking online. This follows Q14 (b) and Q15 (a): the released Slot becomes publicly available at once, and the app does not hold it.
 
 ### Cancellation and Blocks
 
@@ -147,7 +152,7 @@ A Block shares the same three-part key (Field, date, Slot start hour) and carrie
 
 ### Availability
 
-The grid for a date is assembled from three sources — the seven Slots × four Fields, the confirmed Bookings for that date, and the Blocks for that date — and each cell resolves to one of: available (with Price), taken, blocked, or past. Past Slots are hidden or marked unselectable rather than offered.
+The grid for a date is assembled from three sources — the seven Slots × all active Fields, the confirmed Bookings for that date, and the Blocks for that date — and each cell resolves to one of: available (with Price), taken, blocked, or past. Past Slots are hidden or marked unselectable rather than offered.
 
 ### Date window
 
@@ -181,7 +186,7 @@ A compose file runs MySQL 8 with its port bound to `127.0.0.1:3307` so it cannot
 
 Guest: the grid for a date, a booking form for a chosen Field/date/Slot showing the Price, booking submission, and a confirmation page addressed by Confirmation code.
 
-Admin: login, logout, the grid, the Booking list with search, cancel, edit Guest contact details, Block creation and Block removal.
+Admin: login, logout, the grid, the Booking list with search, cancel, edit Guest contact details, Block creation, Block editing and Block removal, and Field management: GET /admin/fields (list with Edit and Delete), POST /admin/fields, POST /admin/fields/:id/edit, POST /admin/fields/:id/delete, and POST /admin/blocks/:id/edit.
 
 ## Testing Decisions
 
@@ -202,7 +207,7 @@ Admin: login, logout, the grid, the Booking list with search, cancel, edit Guest
 - Availability: available/taken/blocked/past resolution; a cancelled Booking frees its Slot; a Block hides a Slot; past Slots are not offered.
 - Booking: happy path yields a Booking, a six-digit code, and the band's Price; duplicate Slot is rejected with the taken message; a Blocked Slot is rejected; Field-inactive is rejected; date outside the window is rejected; missing phone is rejected; malformed phone and email are rejected; notes over the length limit are rejected.
 - Price: the recorded Price equals the rate for the computed band, and changing a rate afterwards leaves existing Bookings unchanged.
-- Admin: unauthenticated access to Admin routes redirects to login; wrong password fails; login grants access; logout revokes it; Cancellation sets status and reason and frees the Slot; contact-detail edits persist; Block and unblock take effect on the grid.
+- Admin: unauthenticated access to Admin routes redirects to login; wrong password fails; login grants access; logout revokes it; Cancellation sets status and reason and frees the Slot; contact-detail edits persist; - Fields: the field list page loads; a Field can be created; name, surface and active can be edited; a new active Field appears on the public grid; deleting a Field with Bookings or Blocks is rejected with a message. Blocks: a Block's note and Slot start hour can be edited.
 - Schema: `schema.sql` applied to an empty database produces all five tables, and the unique key rejects a second confirmed Booking for the same Slot while permitting a cancelled and a confirmed Booking for it.
 
 **Prior art:** none in the repository — `tests/` is empty and `pytest` is not yet in `requirements.txt`. This PRD establishes the convention.
@@ -216,7 +221,6 @@ Admin: login, logout, the grid, the Booking list with search, cancel, edit Guest
 - Admin-created Bookings and admin reassignment of a Booking to another Slot.
 - Slot holds or reservations-in-progress that would keep a released Slot off the market.
 - Multiple parks, per-Field pricing, tournaments, leagues, recurring bookings, and season passes.
-- Field CRUD in the UI: the four Fields come from the seed.
 - Availability calendars, week views, and email reminders.
 - Accessibility audit, internationalisation, and mobile-app clients.
 - Rate-band administration in the UI; rates are seed data changed by editing SQL.
