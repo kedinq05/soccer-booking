@@ -168,7 +168,7 @@ Five tables:
 
 - `fields` — name, surface, active flag. Four rows.
 - `rates` — one row per Rate band (`low`, `mid`, `high`, `discount`) with a Price per Slot.
-- `bookings` — Field, date, Slot start hour, Guest name, phone, optional email and notes, quoted Price, Confirmation code, status, cancellation reason and timestamp, created timestamp, plus the generated column that makes the unique key partial. `field_id` has a table-level FOREIGN KEY (field_id) REFERENCES fields(id) ON DELETE RESTRICT.
+- `bookings` — Field, date, Slot start hour, Guest name, phone, optional email and notes, quoted Price, Confirmation code, access_token (CHAR(32), unique, random hex), status, cancellation reason and timestamp, created timestamp, plus the generated column that makes the unique key partial. `field_id` has a table-level FOREIGN KEY (field_id) REFERENCES fields(id) ON DELETE RESTRICT.
 - `blocks` — Field, date, Slot start hour, note, created timestamp, unique on the triple.  `field_id` has a table-level FOREIGN KEY (field_id) REFERENCES fields(id) ON DELETE RESTRICT.
 - No sessions table and no users table. 
 
@@ -186,7 +186,7 @@ A compose file runs MySQL 8 with its port bound to `127.0.0.1:3307` so it cannot
 
 ### Routes
 
-Guest: the grid for a date, a booking form for a chosen Field/date/Slot showing the Price, booking submission, and a confirmation page addressed by Confirmation code.
+Guest: the grid for a date, a booking form for a chosen Field/date/Slot showing the Price, booking submission, anda confirmation page addressed by the Booking's access_token (/bookings/<token>), not by the Confirmation code. The page shows the six-digit Confirmation code and the notice: "No email is sent. Bookmark or save this link if you want to return and print this confirmation later."
 
 Admin: login, logout, the grid, the Booking list with search, cancel, edit Guest contact details, Block creation, Block editing and Block removal, and Field management: GET /admin/fields (list with Edit and Delete), POST /admin/fields, POST /admin/fields/:id/edit, POST /admin/fields/:id/delete, and POST /admin/blocks/:id/edit.
 
@@ -209,7 +209,9 @@ Admin: login, logout, the grid, the Booking list with search, cancel, edit Guest
 - Availability: available/taken/blocked/past resolution; a cancelled Booking frees its Slot; a Block hides a Slot; past Slots are not offered.
 - Booking: happy path yields a Booking, a six-digit code, and the band's Price; duplicate Slot is rejected with the taken message; a Blocked Slot is rejected; Field-inactive is rejected; date outside the window is rejected; missing phone is rejected; malformed phone and email are rejected; notes over the length limit are rejected.
 - Price: the recorded Price equals the rate for the computed band, and changing a rate afterwards leaves existing Bookings unchanged.
-- Admin: unauthenticated access to Admin routes redirects to login; wrong password fails; login grants access; logout revokes it; Cancellation sets status and reason and frees the Slot; contact-detail edits persist;Block and unblock take effect on the grid. - Fields: the field list page loads; a Field can be created; name, surface and active can be edited; a new active Field appears on the public grid; deleting a Field with Bookings or Blocks is rejected with a message. Blocks: a Block's note and Slot start hour can be edited.
+- Admin: unauthenticated access to Admin routes redirects to login; wrong password fails; login grants access; logout revokes it; Cancellation sets status and reason and frees the Slot; contact-detail edits persist;Block and unblock take effect on the grid.
+- Confirmation page: visiting /bookings/<six-digit code> or an invalid token returns 404 and never shows a Guest's name or phone.
+ - Fields: the field list page loads; a Field can be created; name, surface and active can be edited; a new active Field appears on the public grid; deleting a Field with Bookings or Blocks is rejected with a message. Blocks: a Block's note and Slot start hour can be edited.
 - Schema: `schema.sql` applied to an empty database produces all five tables, and the unique key rejects a second confirmed Booking for the same Slot while permitting a cancelled and a confirmed Booking for it.
 
 **Prior art:** none in the repository — `tests/` is empty and `pytest` is not yet in `requirements.txt`. This PRD establishes the convention.
