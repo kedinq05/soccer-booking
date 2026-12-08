@@ -10,6 +10,11 @@
         <link href="/static/css/styles.css" rel="stylesheet" />
     </head>
     <body>
+        <script>
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) { window.location.reload(); }
+            });
+        </script>
         <!-- Admin pages carry no Guest navigation: nothing here leads to booking. -->
         <section class="page-section clearfix">
             {% block content %}{% endblock content %}
