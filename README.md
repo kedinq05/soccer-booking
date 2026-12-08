@@ -1,6 +1,7 @@
 # Soccer Field Booking — Riverside Park
 
-**Video demo:** VIDEO-LINK-HERE
+**Video demo:** 
+https://drive.google.com/file/d/144B_ykMS28rdlcnY7ZX_cUCtYYlrWsEL/view?usp=sharing
 
 A Flask + MySQL web app for booking two-hour Slots on the park's soccer Fields. Guests book without an account; staff use a password-protected Admin area to look up, cancel and correct Bookings, block Slots for maintenance, and manage Fields.
 
