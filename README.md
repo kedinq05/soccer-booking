@@ -94,6 +94,12 @@ The test suite applies `db/schema.sql` with the database name replaced by
 `soccer_booking_test`, then truncates Bookings and Blocks and re-seeds Fields
 and rates before each test. It never touches `soccer_booking`.
 
+MySQL runs in the container on the park's own time zone (`America/New_York`,
+set in `compose.yaml`), so its `CURRENT_DATE` matches the app's and `db/seed.sql`'s
+relative dates land on the intended days. The app also pins each connection's
+session zone to the same value, so a server still on UTC — an existing volume
+keeps its old setting until it is rebuilt — cannot disagree about today.
+
 Configuration is read from the environment, loaded from `.env` at startup;
 existing environment variables win over the file. Database settings have
 defaults in code, but `ADMIN_PASSWORD_HASH` and `SESSION_SECRET` do not: the app

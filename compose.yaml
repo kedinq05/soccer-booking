@@ -20,9 +20,16 @@ services:
       MYSQL_DATABASE: soccer_booking
       MYSQL_USER: ${MYSQL_USER:-park}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-park}
+      # Keep MySQL's idea of today the same as the app's (defect D5). The image
+      # otherwise runs on UTC, so after 19:00 in New York CURRENT_DATE is
+      # already tomorrow and seed.sql's relative dates land a day off.
+      TZ: America/New_York
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
+      # Named zone rather than an offset, so DST is followed all year. Every
+      # session, including the test suite's, inherits it.
+      - --default-time-zone=America/New_York
     volumes:
       - db-data:/var/lib/mysql
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro

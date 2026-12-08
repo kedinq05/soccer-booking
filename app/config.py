@@ -96,4 +96,9 @@ def parse_database_url(url):
         "database": parsed.path.lstrip("/"),
         "charset": "utf8mb4",
         "autocommit": True,
+        # Pin the session zone to the one compose.yaml gives the server (defect
+        # D5), so a server left on UTC — an existing volume keeps its old
+        # setting until it is rebuilt — still agrees with the app about today.
+        # A named zone, not an offset, so daylight saving is handled.
+        "init_command": "SET time_zone = 'America/New_York'",
     }
