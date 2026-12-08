@@ -40,6 +40,81 @@ def blocked_slots_on(connection, day):
     }
 
 
+BLOCK_COLUMNS = (
+    "k.id, k.field_id, k.block_date, k.slot_start_hour, k.note, k.created_at, "
+    "f.name AS field_name"
+)
+
+_BLOCK_SELECT = (
+    "SELECT " + BLOCK_COLUMNS + " FROM blocks k "
+    "INNER JOIN fields f ON f.id = k.field_id "
+)
+
+
+def blocks_on(connection, day):
+    """Every Block for a date, with its Field name, in grid order."""
+    return db.fetch_all(
+        connection,
+        _BLOCK_SELECT
+        + "WHERE k.block_date = %s ORDER BY f.name, k.slot_start_hour, k.id",
+        (day,),
+    )
+
+
+def block_by_id(connection, block_id):
+    return db.fetch_one(
+        connection, _BLOCK_SELECT + "WHERE k.id = %s", (block_id,)
+    )
+
+
+def block_at(connection, field_id, day, start_hour):
+    """The Block on one Slot, or None when the Slot is not Blocked."""
+    return db.fetch_one(
+        connection,
+        _BLOCK_SELECT
+        + "WHERE k.field_id = %s AND k.block_date = %s AND k.slot_start_hour = %s",
+        (field_id, day, start_hour),
+    )
+
+
+def insert_block(connection, **values):
+    """Write one Block and return its id."""
+    db.execute(
+        connection,
+        "INSERT INTO blocks (field_id, block_date, slot_start_hour, note) "
+        "VALUES (%s, %s, %s, %s)",
+        (
+            values["field_id"],
+            values["block_date"],
+            values["slot_start_hour"],
+            values["note"],
+        ),
+    )
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT LAST_INSERT_ID() AS id")
+        return cursor.fetchone()[0]
+
+
+def update_block(connection, block_id, **values):
+    """Move a Block's Field, date and Slot, and replace its note."""
+    return db.execute(
+        connection,
+        "UPDATE blocks SET field_id = %s, block_date = %s, "
+        "slot_start_hour = %s, note = %s WHERE id = %s",
+        (
+            values["field_id"],
+            values["block_date"],
+            values["slot_start_hour"],
+            values["note"],
+            block_id,
+        ),
+    )
+
+
+def delete_block(connection, block_id):
+    return db.execute(connection, "DELETE FROM blocks WHERE id = %s", (block_id,))
+
+
 BOOKING_COLUMNS = (
     "b.id, b.field_id, b.booking_date, b.slot_start_hour, b.guest_name, "
     "b.guest_phone, b.guest_email, b.guest_notes, b.price, "
@@ -78,6 +153,17 @@ def booking_by_confirmation_code(connection, code):
 def booking_by_id(connection, booking_id):
     return db.fetch_one(
         connection, _BOOKING_SELECT + "WHERE b.id = %s", (booking_id,)
+    )
+
+
+def confirmed_booking_at(connection, field_id, day, start_hour):
+    """The confirmed Booking on one Slot, or None when the Slot is free."""
+    return db.fetch_one(
+        connection,
+        _BOOKING_SELECT
+        + "WHERE b.field_id = %s AND b.booking_date = %s "
+        "AND b.slot_start_hour = %s AND b.status = 'confirmed'",
+        (field_id, day, start_hour),
     )
 
 

@@ -30,7 +30,10 @@ def build_grid(connection, day, now=None):
     fields = tables.active_fields(connection)
     prices = tables.rates_by_band(connection)
     taken = tables.confirmed_slots_on(connection, day)
-    blocked = tables.blocked_slots_on(connection, day)
+    blocked = {
+        (row["field_id"], row["slot_start_hour"]): row
+        for row in tables.blocks_on(connection, day)
+    }
 
     rows = []
     for start_hour in park.SLOT_START_HOURS:
@@ -63,7 +66,8 @@ def _cell(field_id, day, start_hour, now, prices, taken, blocked):
             "field_id": field_id,
             "status": BLOCKED,
             "price": None,
-            "note": blocked[key],
+            "note": blocked[key]["note"],
+            "block_id": blocked[key]["id"],
         }
 
     if key in taken:

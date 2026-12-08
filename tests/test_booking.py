@@ -317,7 +317,10 @@ def test_a_blocked_slot_is_rejected(client, conn):
     response = client.post("/book", data=valid_form())
 
     assert response.status_code == 422
-    assert "closed that Slot" in response.get_data(as_text=True)
+    body = response.get_data(as_text=True)
+    assert "unavailable" in body
+    assert "closed that Slot" in body
+    assert "just taken" not in body
     assert confirmed_rows(conn) == ()
 
 

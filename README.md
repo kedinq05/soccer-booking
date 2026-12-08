@@ -159,6 +159,30 @@ Cancelling is how a phone call ends: the Booking is released, never deleted.
 
 <br />
 
+## Blocking a Slot
+
+A Block closes one Slot on one date without pretending a Guest took it.
+
+- `/admin/grid?date=YYYY-MM-DD` shows each Block as a **Blocked** badge with its
+  note and Edit and Remove links, visually distinct from a **Booked** cell; the
+  same page's **Block a Slot** link opens the form.
+- `/admin/blocks/new` takes a Field, date, Slot and a **required** note. The
+  new Block appears on the Admin grid as Blocked and on the Guest grid as
+  **Unavailable**, so a Guest can tell a closure from a Slot another Guest
+  holds.
+- `/admin/blocks/<id>/edit` corrects a Block's Field, date, Slot and note
+  without deleting and recreating it; both grids follow the change.
+- `/admin/blocks/<id>/delete` removes the Block and returns the Slot to
+  availability with its Price.
+- A Slot that already holds a confirmed Booking is refused with a message
+  naming that Booking's Confirmation code; cancel it first. A duplicate Block
+  is refused too. The database enforces both: `blocks` is unique on
+  `(field_id, block_date, slot_start_hour)`.
+- A multi-day closure is entered as one Block per day. Every Block route needs
+  the Admin session.
+
+<br />
+
 ## Build from sources
 
 ```bash

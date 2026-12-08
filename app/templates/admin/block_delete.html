@@ -1,0 +1,41 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}Remove Block — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <p class="mb-3">
+        <a href="/admin/grid?date={{ block.block_date.isoformat() }}">&larr; Back to the grid</a>
+    </p>
+
+    <div class="bg-faded rounded p-4">
+        <h2 class="section-heading mb-3">
+            <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+            <span class="section-heading-lower">Remove this Block</span>
+        </h2>
+
+        <dl class="row mb-4">
+            <dt class="col-sm-3">Field</dt>
+            <dd class="col-sm-9">{{ block.field_name }}</dd>
+
+            <dt class="col-sm-3">Date</dt>
+            <dd class="col-sm-9">{{ block.block_date.strftime('%A %d %B %Y') }}</dd>
+
+            <dt class="col-sm-3">Slot</dt>
+            <dd class="col-sm-9">{{ slot_label(block.slot_start_hour) }}</dd>
+
+            <dt class="col-sm-3">Note</dt>
+            <dd class="col-sm-9">{{ block.note }}</dd>
+        </dl>
+
+        <p class="small text-muted">
+            Removing the Block returns its Slot to availability with its Price,
+            so a Guest can book it again straight away.
+        </p>
+
+        <form method="post" action="/admin/blocks/{{ block.id }}/delete">
+            <button type="submit" class="btn btn-danger">Remove this Block</button>
+        </form>
+    </div>
+</div>
+{% endblock content %}

@@ -150,7 +150,8 @@ def validate_submission(connection, form, now=None):
         elif field is not None and field["active"]:
             if (field_id, start_hour) in tables.blocked_slots_on(connection, day):
                 errors["slot_start_hour"] = (
-                    "The park has closed that Slot. Pick another."
+                    "The park has closed that Slot for maintenance, so it is "
+                    "unavailable. Pick another."
                 )
             elif (field_id, start_hour) in tables.confirmed_slots_on(connection, day):
                 errors["slot_start_hour"] = (

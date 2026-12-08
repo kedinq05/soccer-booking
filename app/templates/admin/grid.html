@@ -38,9 +38,23 @@
         </div>
         {% endif %}
 
+        {% if blocked %}
+        <div class="alert alert-success" role="alert">
+            The Slot is Blocked and now reads as unavailable on both grids.
+        </div>
+        {% endif %}
+
+        {% if unblocked %}
+        <div class="alert alert-success" role="alert">
+            The Block was removed and its Slot is available again.
+        </div>
+        {% endif %}
+
         <p class="mb-2">
             {{ selected_date.strftime('%A %d %B %Y') }} ·
             <a href="/admin/bookings?date={{ selected_date.isoformat() }}">the Booking list for this date</a>
+            ·
+            <a href="/admin/blocks/new?date={{ selected_date.isoformat() }}">Block a Slot</a>
         </p>
 
         <div class="table-responsive">
@@ -74,10 +88,13 @@
                             {% elif cell.status == status.TAKEN %}
                             <span class="badge bg-secondary">Booked</span>
                             {% elif cell.status == status.BLOCKED %}
-                            <span class="badge bg-warning text-dark">Unavailable</span>
+                            <span class="badge bg-warning text-dark">Blocked</span>
                             {% if cell.note %}
                             <span class="d-block small text-muted">{{ cell.note }}</span>
                             {% endif %}
+                            <a class="small" href="/admin/blocks/{{ cell.block_id }}/edit">Edit</a>
+                            ·
+                            <a class="small" href="/admin/blocks/{{ cell.block_id }}/delete">Remove</a>
                             {% else %}
                             <span class="badge bg-light text-muted">Past</span>
                             {% endif %}
@@ -91,8 +108,9 @@
 
         <p class="small text-muted mb-0">
             <strong>Booked</strong> means a Guest holds the Slot.
-            <strong>Unavailable</strong> means the park has closed it.
-            A Slot shows as available here the moment its Booking is cancelled.
+            <strong>Blocked</strong> means the park has closed it.
+            A Slot shows as available here the moment its Booking is cancelled
+            or its Block is removed.
         </p>
     </div>
 </div>

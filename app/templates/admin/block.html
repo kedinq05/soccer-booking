@@ -1,0 +1,78 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}{% if block %}Edit Block{% else %}Block a Slot{% endif %} — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <p class="mb-3">
+        <a href="/admin/grid?date={{ form.block_date }}">&larr; Back to the grid</a>
+    </p>
+
+    <div class="bg-faded rounded p-4">
+        <h2 class="section-heading mb-3">
+            <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+            <span class="section-heading-lower">{% if block %}Edit this Block{% else %}Block a Slot{% endif %}</span>
+        </h2>
+
+        <p class="small text-muted">
+            A Block closes one Slot on one date so no Guest can book it. A Slot
+            that already holds a confirmed Booking cannot be Blocked: cancel that
+            Booking first. A multi-day closure is entered as one Block per day.
+        </p>
+
+        {% if message %}
+        <div class="alert alert-danger" role="alert">{{ message }}</div>
+        {% endif %}
+
+        <form method="post"
+              action="{% if block %}/admin/blocks/{{ block.id }}/edit{% else %}/admin/blocks/new{% endif %}"
+              novalidate>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label for="block_date" class="form-label">Date</label>
+                    <input class="form-control" id="block_date" name="block_date"
+                           type="date" required
+                           value="{{ form.block_date }}"
+                           min="{{ first_date.isoformat() }}"
+                           max="{{ last_date.isoformat() }}">
+                </div>
+                <div class="col-md-6">
+                    <label for="slot_start_hour" class="form-label">Slot</label>
+                    <select class="form-control" id="slot_start_hour" name="slot_start_hour" required>
+                        {% for hour in slot_hours %}
+                        <option value="{{ hour }}"{% if form.slot_start_hour == (hour|string) %} selected{% endif %}>
+                            {{ slot_label(hour) }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="field_id" class="form-label">Field</label>
+                <select class="form-control" id="field_id" name="field_id" required>
+                    {% for field in fields %}
+                    <option value="{{ field.id }}"{% if form.field_id == (field.id|string) %} selected{% endif %}>
+                        {{ field.name }} · {{ field.surface }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="note" class="form-label">Note</label>
+                <textarea class="form-control" id="note" name="note" rows="3"
+                          maxlength="{{ note_max }}" required
+                          placeholder="Resurfacing">{{ form.note }}</textarea>
+                <div class="form-text">
+                    Required. Shown on both grids so staff and Guests know why the Slot is closed.
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                {% if block %}Save this Block{% else %}Block this Slot{% endif %}
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock content %}

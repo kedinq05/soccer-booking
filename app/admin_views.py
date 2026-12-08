@@ -11,7 +11,16 @@ from flask import (
     url_for,
 )
 
-from app import admin_auth, app, availability, booking, park, request_db, tables
+from app import (
+    admin_auth,
+    app,
+    availability,
+    blocks,
+    booking,
+    park,
+    request_db,
+    tables,
+)
 
 # A six-digit Confirmation code, exactly as stored. Anything else is a phone
 # search, because the code search must be exact.
@@ -180,6 +189,8 @@ def admin_grid_page():
         status=availability,
         slot_label=park.slot_label,
         cancelled_code=request.args.get("cancelled"),
+        blocked=request.args.get("blocked"),
+        unblocked=request.args.get("unblocked"),
     )
 
 
@@ -241,6 +252,178 @@ def admin_cancel_booking(booking_id):
         ),
         status,
     )
+
+
+@app.route("/admin/blocks/new", methods=["GET", "POST"])
+@admin_auth.require_admin
+def admin_new_block():
+    """
+    Block one Slot on one date with a note: closing a Field, not selling it.
+
+    A Slot that holds a confirmed Booking is refused, naming that Booking, so
+    the Admin cancels it first rather than the Block hiding a Guest's claim.
+    """
+    connection = request_db.get_connection()
+    day = _block_default_date()
+    form = _block_form_defaults(connection, day)
+    message = None
+    status = 200
+
+    if request.method == "POST":
+        form = request.form.to_dict()
+        try:
+            saved = blocks.create(connection, form)
+        except blocks.BlockRejected as rejected:
+            message = rejected.message
+            status = 422
+        else:
+            return redirect(
+                url_for(
+                    "admin_grid_page",
+                    date=saved["block_date"].isoformat(),
+                    blocked="1",
+                )
+            )
+
+    return (
+        render_template(
+            "admin/block.html",
+            park_name=park.PARK_NAME,
+            opening_hours=park.opening_hours_label(),
+            block=None,
+            form=form,
+            fields=_block_fields(connection, form),
+            first_date=park.booking_window()[0],
+            last_date=park.booking_window()[1],
+            slot_hours=park.SLOT_START_HOURS,
+            slot_label=park.slot_label,
+            note_max=blocks.NOTE_MAX,
+            message=message,
+        ),
+        status,
+    )
+
+
+@app.route("/admin/blocks/<int:block_id>/edit", methods=["GET", "POST"])
+@admin_auth.require_admin
+def admin_edit_block(block_id):
+    """
+    Correct a Block's Field, date, Slot or note without deleting and recreating.
+
+    Moving a Block onto a Slot that already holds a Block or a confirmed
+    Booking is refused and nothing changes.
+    """
+    connection = request_db.get_connection()
+    record = tables.block_by_id(connection, block_id)
+    if record is None:
+        abort(404)
+
+    form = {
+        "field_id": str(record["field_id"]),
+        "block_date": record["block_date"].isoformat(),
+        "slot_start_hour": str(record["slot_start_hour"]),
+        "note": record["note"] or "",
+    }
+    message = None
+    status = 200
+
+    if request.method == "POST":
+        form = request.form.to_dict()
+        try:
+            record = blocks.update(connection, block_id, form)
+        except blocks.BlockRejected as rejected:
+            message = rejected.message
+            status = 422
+        else:
+            return redirect(
+                url_for(
+                    "admin_grid_page",
+                    date=record["block_date"].isoformat(),
+                    blocked="1",
+                )
+            )
+
+    return (
+        render_template(
+            "admin/block.html",
+            park_name=park.PARK_NAME,
+            opening_hours=park.opening_hours_label(),
+            block=record,
+            form=form,
+            fields=_block_fields(connection, form),
+            first_date=park.booking_window()[0],
+            last_date=park.booking_window()[1],
+            slot_hours=park.SLOT_START_HOURS,
+            slot_label=park.slot_label,
+            note_max=blocks.NOTE_MAX,
+            message=message,
+        ),
+        status,
+    )
+
+
+@app.route("/admin/blocks/<int:block_id>/delete", methods=["GET", "POST"])
+@admin_auth.require_admin
+def admin_delete_block(block_id):
+    """Remove a Block, returning its Slot to availability with its Price."""
+    connection = request_db.get_connection()
+    record = tables.block_by_id(connection, block_id)
+    if record is None:
+        abort(404)
+
+    if request.method == "POST":
+        blocks.remove(connection, block_id)
+        return redirect(
+            url_for(
+                "admin_grid_page",
+                date=record["block_date"].isoformat(),
+                unblocked="1",
+            )
+        )
+
+    return render_template(
+        "admin/block_delete.html",
+        park_name=park.PARK_NAME,
+        opening_hours=park.opening_hours_label(),
+        block=record,
+        slot_label=park.slot_label,
+    )
+
+
+def _block_fields(connection, form):
+    """
+    The Field choices, plus the Block's own Field if it is now closed.
+
+    A closed Field cannot gain a Block, but a Block already on it must still
+    list its Field or the form would silently move it on save.
+    """
+    fields = tables.active_fields(connection)
+    try:
+        chosen = int(form.get("field_id"))
+    except (TypeError, ValueError):
+        return fields
+    if any(field["id"] == chosen for field in fields):
+        return fields
+    stored = tables.field_by_id(connection, chosen)
+    return fields + [stored] if stored is not None else fields
+
+
+def _block_default_date():
+    """The date a new Block form opens on, honouring a `date` hint if valid."""
+    try:
+        return park.parse_booking_date(request.args.get("date") or "")
+    except park.InvalidBookingDate:
+        return park.default_date()
+
+
+def _block_form_defaults(connection, day):
+    fields = tables.active_fields(connection)
+    return {
+        "field_id": str(fields[0]["id"]) if fields else "",
+        "block_date": day.isoformat(),
+        "slot_start_hour": str(park.SLOT_START_HOURS[0]),
+        "note": "",
+    }
 
 
 def _is_admin_path(target):
