@@ -137,6 +137,59 @@ def field_by_id(connection, field_id):
     )
 
 
+def all_fields(connection):
+    """Every Field, inactive ones included, for the Admin's list."""
+    return db.fetch_all(
+        connection,
+        "SELECT id, name, surface, active FROM fields ORDER BY id",
+    )
+
+
+def field_by_name(connection, name):
+    return db.fetch_one(
+        connection,
+        "SELECT id, name, surface, active FROM fields WHERE name = %s",
+        (name,),
+    )
+
+
+def field_references(connection, field_id):
+    """How many Bookings and Blocks still point at a Field."""
+    row = db.fetch_one(
+        connection,
+        "SELECT (SELECT COUNT(*) FROM bookings WHERE field_id = %s) AS bookings, "
+        "(SELECT COUNT(*) FROM blocks WHERE field_id = %s) AS blocks",
+        (field_id, field_id),
+    )
+    return {"bookings": row["bookings"], "blocks": row["blocks"]}
+
+
+def insert_field(connection, **values):
+    """Write one Field and return its id."""
+    db.execute(
+        connection,
+        "INSERT INTO fields (name, surface, active) VALUES (%s, %s, %s)",
+        (values["name"], values["surface"], values["active"]),
+    )
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT LAST_INSERT_ID() AS id")
+        return cursor.fetchone()[0]
+
+
+def update_field(connection, field_id, **values):
+    """Write a Field's name, surface and active flag."""
+    return db.execute(
+        connection,
+        "UPDATE fields SET name = %s, surface = %s, active = %s WHERE id = %s",
+        (values["name"], values["surface"], values["active"], field_id),
+    )
+
+
+def delete_field(connection, field_id):
+    """Delete a Field; ON DELETE RESTRICT refuses one its children still use."""
+    return db.execute(connection, "DELETE FROM fields WHERE id = %s", (field_id,))
+
+
 def booking_by_token(connection, token):
     """A Booking joined to its Field name, addressed by its access_token."""
     return db.fetch_one(

@@ -17,6 +17,7 @@ from app import (
     availability,
     blocks,
     booking,
+    fields,
     park,
     request_db,
     tables,
@@ -252,6 +253,138 @@ def admin_cancel_booking(booking_id):
         ),
         status,
     )
+
+
+@app.route("/admin/fields")
+@admin_auth.require_admin
+def admin_fields():
+    """Every Field, inactive ones included, with Edit and Delete for each."""
+    connection = request_db.get_connection()
+    return render_template(
+        "admin/fields.html",
+        park_name=park.PARK_NAME,
+        opening_hours=park.opening_hours_label(),
+        fields=tables.all_fields(connection),
+        saved=request.args.get("saved"),
+        created=request.args.get("created"),
+        deleted=request.args.get("deleted"),
+    )
+
+
+@app.route("/admin/fields/new", methods=["GET", "POST"])
+@admin_auth.require_admin
+def admin_new_field():
+    """Add a Field; an active one is bookable on the grid straight away."""
+    connection = request_db.get_connection()
+    form = {"name": "", "surface": "", "active": ""}
+    errors = {}
+
+    if request.method == "POST":
+        form = request.form.to_dict()
+        try:
+            fields.create(connection, form)
+        except fields.FieldRejected as rejected:
+            errors = rejected.errors
+        else:
+            return redirect(url_for("admin_fields", created=form.get("name", "").strip()))
+
+    return (
+        render_template(
+            "admin/field.html",
+            park_name=park.PARK_NAME,
+            opening_hours=park.opening_hours_label(),
+            field=None,
+            form=form,
+            errors=errors,
+            limits=_field_limits(),
+        ),
+        422 if errors else 200,
+    )
+
+
+@app.route("/admin/fields/<int:field_id>/edit", methods=["GET", "POST"])
+@admin_auth.require_admin
+def admin_edit_field(field_id):
+    """Correct a Field's name, surface and active flag; both grids follow."""
+    connection = request_db.get_connection()
+    record = tables.field_by_id(connection, field_id)
+    if record is None:
+        abort(404)
+
+    form = {
+        "name": record["name"],
+        "surface": record["surface"],
+        "active": "1" if record["active"] else "",
+    }
+    errors = {}
+
+    if request.method == "POST":
+        form = request.form.to_dict()
+        try:
+            record = fields.update(connection, field_id, form)
+        except fields.FieldRejected as rejected:
+            errors = rejected.errors
+        else:
+            return redirect(
+                url_for("admin_fields", saved=record["name"])
+            )
+
+    return (
+        render_template(
+            "admin/field.html",
+            park_name=park.PARK_NAME,
+            opening_hours=park.opening_hours_label(),
+            field=record,
+            form=form,
+            errors=errors,
+            limits=_field_limits(),
+        ),
+        422 if errors else 200,
+    )
+
+
+@app.route("/admin/fields/<int:field_id>/delete", methods=["GET", "POST"])
+@admin_auth.require_admin
+def admin_delete_field(field_id):
+    """
+    Delete a Field with no Bookings and no Blocks.
+
+    A Field still in use is refused with a message naming what holds it; the
+    row and its history are left exactly as they were.
+    """
+    connection = request_db.get_connection()
+    record = tables.field_by_id(connection, field_id)
+    if record is None:
+        abort(404)
+
+    counts = tables.field_references(connection, field_id)
+    message = None
+    status = 200
+
+    if request.method == "POST":
+        try:
+            fields.remove(connection, field_id)
+        except fields.FieldInUse as refused:
+            message = refused.message
+            status = 409
+        else:
+            return redirect(url_for("admin_fields", deleted=record["name"]))
+
+    return (
+        render_template(
+            "admin/field_delete.html",
+            park_name=park.PARK_NAME,
+            opening_hours=park.opening_hours_label(),
+            field=record,
+            counts=counts,
+            message=message,
+        ),
+        status,
+    )
+
+
+def _field_limits():
+    return {"name": fields.NAME_MAX, "surface": fields.SURFACE_MAX}
 
 
 @app.route("/admin/blocks/new", methods=["GET", "POST"])

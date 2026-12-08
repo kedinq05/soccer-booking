@@ -189,6 +189,31 @@ A Block closes one Slot on one date without pretending a Guest took it.
 
 <br />
 
+## Managing Fields
+
+`/admin/fields` is the Field list; every route below needs the Admin session.
+
+- The list shows every Field — inactive ones too — with its name, surface and
+  Active/Inactive badge, plus Edit and Delete links.
+- `GET /admin/fields/new` and `POST /admin/fields/new` add a Field with a
+  required name (up to 80 characters), a required surface (up to 40) and an
+  active flag. An active Field is on the Guest grid straight away; an inactive
+  one stays off it.
+- `GET|POST /admin/fields/<id>/edit` changes those three details. Clearing
+  **Active** closes the Field to new Bookings and leaves its Bookings and
+  Blocks untouched; ticking it puts the Field back on the grid.
+- `GET|POST /admin/fields/<id>/delete` deletes a Field only when it has no
+  Bookings and no Blocks. Otherwise the page and the POST are refused with a
+  message counting what still uses it, and nothing is removed. The guarantee is
+  `ON DELETE RESTRICT` on `bookings.field_id` and `blocks.field_id`; the app
+  turns MySQL's error 1451 into that message instead of a 500.
+- A duplicate Field name is refused with a message, so `uq_fields_name` never
+  surfaces as a server error.
+- Both grids render all active Fields rather than a fixed four, so a new Field
+  becomes a column and an inactive one loses its column.
+
+<br />
+
 ## Build from sources
 
 ```bash

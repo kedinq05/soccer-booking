@@ -1,0 +1,61 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}{% if field %}Edit Field{% else %}Add a Field{% endif %} — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <p class="mb-3"><a href="/admin/fields">&larr; Back to the Fields</a></p>
+
+    <div class="bg-faded rounded p-4">
+        <h2 class="section-heading mb-3">
+            <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+            <span class="section-heading-lower">{% if field %}Edit this Field{% else %}Add a Field{% endif %}</span>
+        </h2>
+
+        <form method="post"
+              action="{% if field %}/admin/fields/{{ field.id }}/edit{% else %}/admin/fields/new{% endif %}"
+              novalidate>
+            <div class="mb-3">
+                <label for="name" class="form-label">Name</label>
+                <input class="form-control{% if errors.get('name') %} is-invalid{% endif %}"
+                       id="name" name="name" type="text" required
+                       maxlength="{{ limits['name'] }}" value="{{ form.name }}">
+                {% if errors.get('name') %}
+                <div class="invalid-feedback">{{ errors.name }}</div>
+                {% else %}
+                <div class="form-text">Required, up to {{ limits['name'] }} characters.</div>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label for="surface" class="form-label">Surface</label>
+                <input class="form-control{% if errors.get('surface') %} is-invalid{% endif %}"
+                       id="surface" name="surface" type="text" required
+                       maxlength="{{ limits['surface'] }}" value="{{ form.surface }}"
+                       placeholder="grass or turf">
+                {% if errors.get('surface') %}
+                <div class="invalid-feedback">{{ errors.surface }}</div>
+                {% else %}
+                <div class="form-text">Required, up to {{ limits['surface'] }} characters.</div>
+                {% endif %}
+            </div>
+
+            <div class="form-check mb-3">
+                <input class="form-check-input" id="active" name="active" type="checkbox"
+                       value="1"{% if form.active %} checked{% endif %}>
+                <label class="form-check-label" for="active">
+                    Active — shown on the Guest grid and bookable
+                </label>
+                <div class="form-text">
+                    Clear this to close the Field to new Bookings. Its Bookings
+                    and Blocks are kept.
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                {% if field %}Save this Field{% else %}Add this Field{% endif %}
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock content %}

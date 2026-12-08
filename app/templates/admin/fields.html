@@ -1,0 +1,89 @@
+{% extends "layouts/admin.html" %}
+
+{% block title %}Fields — {{ park_name }}{% endblock title %}
+
+{% block content %}
+<div class="container">
+    <div class="bg-faded rounded p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+            <h2 class="section-heading mb-2">
+                <span class="section-heading-upper">{{ park_name }} · {{ opening_hours }}</span>
+                <span class="section-heading-lower">Fields</span>
+            </h2>
+            <form method="post" action="/admin/logout">
+                <button type="submit" class="btn btn-secondary">Sign out</button>
+            </form>
+        </div>
+
+        {% if created %}
+        <div class="alert alert-success" role="alert">
+            {{ created }} was added.
+        </div>
+        {% endif %}
+
+        {% if saved %}
+        <div class="alert alert-success" role="alert">
+            {{ saved }} was saved. The grids show the change now.
+        </div>
+        {% endif %}
+
+        {% if deleted %}
+        <div class="alert alert-success" role="alert">
+            {{ deleted }} was deleted.
+        </div>
+        {% endif %}
+
+        {% if message %}
+        <div class="alert alert-warning" role="alert">{{ message }}</div>
+        {% endif %}
+
+        <p class="mb-3">
+            <a class="btn btn-primary" href="/admin/fields/new">Add a Field</a>
+            <a class="ms-2" href="/admin/grid">See the grid</a>
+        </p>
+
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Field</th>
+                        <th scope="col">Surface</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Edit</th>
+                        <th scope="col">Delete</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for field in fields %}
+                    <tr>
+                        <th scope="row">{{ field.name }}</th>
+                        <td>{{ field.surface }}</td>
+                        <td>
+                            {% if field.active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                            <span class="d-block small text-muted">Keeps its Bookings and Blocks</span>
+                            {% endif %}
+                        </td>
+                        <td><a href="/admin/fields/{{ field.id }}/edit">Edit</a></td>
+                        <td><a href="/admin/fields/{{ field.id }}/delete">Delete</a></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5">No Fields yet. Add one to make it bookable.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="small text-muted mb-0">
+            <strong>Active</strong> Fields appear on the Guest grid and can be
+            booked. Clearing the active flag closes a Field to new Bookings and
+            keeps everything already on it. A Field with any Bookings or Blocks
+            cannot be deleted.
+        </p>
+    </div>
+</div>
+{% endblock content %}
